@@ -99,6 +99,11 @@
       "slug": "taseron-teminat-kesintisi-takibi",
       "summary": "Küçük taşeronlar hakediş faturalarından yapılan %5–10 teminat kesintisini muhasebe yazılımında modelleyemediği için tablolarla izliyor, iade talebini geciktiriyor ve gelir raporları yanlış çıkıyor.",
       "date": "2026-11-28"
+    },
+    {
+      "slug": "dis-klinigi-sigorta-kayit-takibi",
+      "summary": "Küçük ABD diş kliniklerinin ofis yöneticileri hekim × sigorta şirketi kayıt başvurularını, belge sürelerini ve 3 yıllık yeniden kayıt tarihlerini tablolarla izliyor; gecikmeler ağ içi faturalamayı aylarca durduruyor.",
+      "date": "2026-11-29"
     }
   ]
 }
