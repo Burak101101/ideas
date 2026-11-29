@@ -4,7 +4,7 @@ found: 2026-11-25
 category: productivity
 source: auto
 score: 3.67
-priority: 2
+priority: 1
 ---
 # Küçük vakıf/derneklerin hibe sonrası raporlama yükümlülüklerini takip etmesi
 

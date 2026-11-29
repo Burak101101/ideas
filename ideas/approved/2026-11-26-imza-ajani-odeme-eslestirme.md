@@ -4,7 +4,7 @@ found: 2026-11-26
 category: fintech
 source: auto
 score: 3.67
-priority: 3
+priority: 2
 ---
 # Serbest kredi imza noterleri için gelen ödeme ↔ iş eşleştirme
 
