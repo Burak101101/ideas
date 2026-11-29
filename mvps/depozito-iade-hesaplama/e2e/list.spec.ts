@@ -29,6 +29,7 @@ test("saved move-outs are sorted by deadline, labeled, and survive reload", asyn
   await page.reload();
   await check();
 
+  page.once("dialog", (d) => void d.accept());
   await page.getByRole("button", { name: "Delete Soon Tenant" }).click();
   await expect(page.getByTestId("record")).toHaveCount(2);
 });

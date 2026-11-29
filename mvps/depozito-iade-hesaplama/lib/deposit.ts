@@ -37,7 +37,10 @@ export function parseAmount(raw: string): ParsedAmount {
   if (Number.isNaN(n)) return { value: 0, error: "Enter a number.", empty: false };
   if (n < 0) return { value: 0, error: "Amount can't be negative.", empty: false };
   if (!Number.isFinite(n) || n > MAX_AMOUNT) return { value: 0, error: "Amount is too large.", empty: false };
-  return { value: Math.round(n * 100) / 100, error: null, empty: false };
+  const cents = n * 100;
+  if (Math.abs(cents - Math.round(cents)) > 1e-6)
+    return { value: 0, error: "Use at most 2 decimal places.", empty: false };
+  return { value: Math.round(cents) / 100, error: null, empty: false };
 }
 
 export const isIsoDate = (s: string) => ISO.test(s) && !Number.isNaN(Date.parse(s + "T00:00:00Z"));

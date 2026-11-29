@@ -117,6 +117,12 @@ export default function Tracker() {
   const [showLetter, setShowLetter] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [landlord, setLandlord] = useState<Landlord>({ name: "", address: "" });
+  const [lastDeleted, setLastDeleted] = useState<{
+    record: MoveOut;
+    index: number;
+    /** The editor contents if this record was open when it was deleted. */
+    editor: { form: Form; baseline: string; newDed: typeof newDed } | null;
+  } | null>(null);
   const statementBtn = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -208,9 +214,37 @@ export default function Tracker() {
     setBaseline(JSON.stringify(saved));
   }
 
-  function remove(id: string) {
-    setRecords((rs) => rs.filter((r) => r.id !== id));
-    if (form.id === id) loadForm(emptyForm());
+  function remove(r: MoveOut) {
+    const editing = form.id === r.id;
+    const name = r.tenantName || "this tenant";
+    const msg =
+      `Delete ${name}'s move-out? Its deductions will be removed too.` +
+      (editing && dirty ? " Your unsaved changes to it will also be discarded." : "");
+    if (!window.confirm(msg)) return;
+    setLastDeleted({
+      record: r,
+      index: records.findIndex((x) => x.id === r.id),
+      editor: editing ? { form, baseline, newDed } : null,
+    });
+    setRecords((rs) => rs.filter((x) => x.id !== r.id));
+    if (editing) loadForm(emptyForm());
+  }
+
+  function undoDelete() {
+    if (!lastDeleted) return;
+    const { record, index, editor } = lastDeleted;
+    setRecords((rs) => {
+      if (rs.some((x) => x.id === record.id)) return rs;
+      const next = [...rs];
+      next.splice(Math.max(0, Math.min(index, next.length)), 0, record);
+      return next;
+    });
+    if (editor && (!dirty || window.confirm(DISCARD_MSG))) {
+      setForm(editor.form);
+      setBaseline(editor.baseline);
+      setNewDed(editor.newDed);
+    }
+    setLastDeleted(null);
   }
 
   return (
@@ -500,6 +534,25 @@ export default function Tracker() {
               Your browser blocked saving. Changes will be lost when you close this page.
             </p>
           )}
+          {lastDeleted && (
+            <div
+              role="status"
+              className="mt-2 flex flex-wrap items-center gap-3 rounded-lg border border-ink/15 bg-ink/5 px-4 py-2 text-sm"
+            >
+              <span className="[overflow-wrap:anywhere]">Deleted {lastDeleted.record.tenantName || "move-out"}.</span>
+              <button type="button" className="font-semibold text-teal underline" onClick={undoDelete}>
+                Undo
+              </button>
+              <button
+                type="button"
+                className="ml-auto text-ink/60 hover:underline"
+                aria-label="Dismiss"
+                onClick={() => setLastDeleted(null)}
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
           {sorted.length === 0 ? (
             <p className="mt-2 text-sm text-ink/60">Saved move-outs will show up here, soonest deadline first.</p>
           ) : (
@@ -545,7 +598,7 @@ export default function Tracker() {
                       type="button"
                       className="text-sm text-brick hover:underline"
                       aria-label={`Delete ${r.tenantName}`}
-                      onClick={() => remove(r.id)}
+                      onClick={() => remove(r)}
                     >
                       Delete
                     </button>

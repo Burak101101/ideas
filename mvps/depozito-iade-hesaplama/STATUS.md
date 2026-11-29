@@ -1,20 +1,14 @@
 ---
 status: in-progress
-day: 2
+day: 3
 ---
-## Son oturum (2026-11-28)
-- Build: geçti · Birim: 28/28 · E2E: 18/18
-- Yeniden açılan MVP; `reviews/2026-11-23.md` maddeleri:
-  - **Ö1 düzeltildi:** tutar alanları `parseAmount` ile doğrulanıyor; negatif, sayı olmayan ve çok büyük değerler alan altında hata gösteriyor, Save/Create statement kapalı; Totals ve mektup ham değeri değil doğrulanmış değeri gösteriyor. Alanlar `type="text" inputMode="decimal"` (Chrome `1e400`'ü number alanında sessizce boşaltıyordu); `$1,500` biçimi kabul.
-  - **Ö2 düzeltildi:** form kayıtlı hâlinden farklıysa (yarım kalan kesinti girdisi dahil) başlıkta "Unsaved changes" rozeti; başka kaydın Edit'i ya da "Start a new one" onay soruyor, iptal edilirse düzenlemeler kalıyor; sayfadan çıkarken `beforeunload` uyarısı.
-  - **Y7 (Önemli sayıldı) düzeltildi:** "Your details" kartı (ev sahibi adı + posta adresi, kayıtlardan bağımsız localStorage'da hatırlanır) ve kayıt başına "Tenant forwarding address". Mektupta gönderen bloğu, kiracı adresi, imza altında ad; eksikse önizlemede (baskıya çıkmayan) uyarı.
-  - **Y1:** localStorage yüklenirken tarih formatı, tutarlar ve kesinti şekli doğrulanıyor; bozuk kayıt atlanıyor, uygulama çökmüyor. Eski kayıtlara `forwardingAddress: ""` ekleniyor.
-  - **Y2:** uzun boşluksuz adlar listede/mektupta satır kırıyor (375px'te yatay kaydırma yok).
-  - **Y3:** mektup `role="dialog"`; Escape kapatır, açılınca odak Print'e gider, Tab modal içinde döner, kapanınca odak "Create statement"a döner.
-  - **Y4:** depozito zorunlu.
-  - **Y5:** mobilde altta sabit özet çubuğu (son tarih + kalan gün + iade/alacak).
-  - **Y6:** taşan girdi "Amount is too large." hatası veriyor.
-- Yeni e2e: `validation.spec.ts`, `unsaved.spec.ts`, `letter-details.spec.ts`; yeni birim: `amount.test.ts`, `storage-validation.test.ts`.
+## Son oturum (2026-11-29)
+- Build: geçti · Birim: 29/29 · E2E: 22/22
+- `reviews/2026-11-28.md` maddeleri:
+  - **Ö1 düzeltildi:** "Delete" artık onay soruyor ("Delete Ben Carter's move-out? Its deductions will be removed too."; düzenlenen kayıtta kaydedilmemiş değişiklik varsa bu da mesajda belirtiliyor). İptal edilirse hiçbir şey silinmiyor. Onaylanırsa listenin üstünde `role="status"` bildirimi "Deleted X. Undo · Dismiss" çıkıyor; Undo kaydı tüm kesinti kalemleriyle geri koyuyor ve localStorage'a yazıyor; silinen kayıt editörde açıksa editör içeriği (kaydedilmemiş düzenlemeler dahil) de geri geliyor.
+  - **Y1 düzeltildi:** tutarlarda sent kesri (`1500.555`, `1e-3`) artık sessizce yuvarlanmıyor; alan altında "Use at most 2 decimal places." hatası, Save kapalı.
+  - **Y2:** yalnızca not olduğu için değişiklik yapılmadı.
+- Yeni e2e: `delete.spec.ts` (iptal → kayıt kalıyor, reload sonrası da; onay + Undo → kalemler ve iade $1,150 geri; düzenlenen kaydın Undo'su düzenlemeleri geri getiriyor), `validation.spec.ts`'e ondalık testi. `list.spec.ts` silme adımı onayı kabul edecek şekilde güncellendi. Birim: `amount.test.ts`'e sent kesri testi (eski "12.345 → 12.35" beklentisi kaldırıldı).
 
 ## Sıradaki işler
 - Tester review'ındaki yeni maddeler.
@@ -22,7 +16,9 @@ day: 2
 
 ## Bilinen sorunlar
 - Arayüz etiketleri İngilizce: "Overdue" = süre geçti, "Due soon" = yaklaşıyor.
-- Kaydedilmemiş düzenlemeler artık uyarıyla korunuyor ama taslak olarak saklanmıyor; kullanıcı uyarıyı onaylayıp yenilerse kaybolur.
+- Kaydedilmemiş düzenlemeler uyarıyla korunuyor ama taslak olarak saklanmıyor; kullanıcı uyarıyı onaylayıp yenilerse kaybolur.
+- Silme geri alma yalnızca son silinen kayıt için ve sayfa açıkken geçerli; yenilemeden sonra Undo yok.
+- Mobilde (375px) sabit alt çubuk bazı form alanlarını kaydırana kadar kapatıyor (review Y2, not).
 
 ## Yeniden açılış (2026-11-24)
-`ready` kuralı sıkılaştırıldığı için yeniden açıldı ve kuyruğa (priority 1) geri kondu. Sıra gelince proje yeniden kurulmaz; `reviews/2026-11-23.md`'deki **Ö1** (negatif tutarlar) ve **Ö2** (kaydedilmemiş değişiklik kaybı) önce düzeltilir. Yeni kullanıcı yolculuğu kuralına göre **Y7** (mektupta ev sahibi adı/adresi ve kiracının yönlendirme adresi yok, mektup gönderilemez) de Önemli sayılır.
+`ready` kuralı sıkılaştırıldığı için yeniden açıldı ve kuyruğa (priority 1) geri kondu. Proje yeniden kurulmadı; `reviews/2026-11-23.md`'deki Ö1, Ö2 ve Y7 gün 2'de düzeltildi.

@@ -69,3 +69,13 @@ test("on mobile the deadline and refund are visible without scrolling (Y5)", asy
   await expect(bar).toContainText("Nov 22, 2026");
   await expect(bar).toContainText("$1,000.00");
 });
+
+test("amounts with fractions of a cent show an error instead of being rounded", async ({ page }) => {
+  await open(page);
+  await fillBasics(page, { tenant: "Cent Test", deposit: "$1,500.555", moveOut: "2026-11-01", state: "California" });
+  await expect(page.getByText("Use at most 2 decimal places.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save move-out" })).toBeDisabled();
+  await page.getByLabel("Deposit amount ($)", { exact: true }).fill("1500.55");
+  await expect(page.getByText("Use at most 2 decimal places.")).toHaveCount(0);
+  await expect(page.getByTestId("totals-deposit")).toHaveText("$1,500.55");
+});

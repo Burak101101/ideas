@@ -8,10 +8,10 @@ ABD'deki küçük ev sahipleri için tek sayfalık araç. Arayüz İngilizce (he
 1. Kiracı adı, depozito, çıkış tarihi ve eyalet girilince eyaletin yasal iade/itemize liste son tarihini ve kalan günü gösterir; her eyalet satırı resmi kaynağa linklidir (`lib/states.ts`, 11 eyalet: CA, FL, MA, MI, NV, NY, NC, OH, OR, VA, WA — her satır 2026-11-23'te linkteki sayfayla doğrulandı). Florida'da kesinti yoksa 15, varsa 30 gün uygulanır.
 2. Kesinti kalemleri (açıklama, kategori, tutar) eklenip silinir; iade anında hesaplanır (sent cinsinden, kayan nokta hatası yok). Kesinti depozitoyu aşarsa iade $0 ve "Owed by tenant" gösterilir. Elle girilen faiz iadeye eklenir.
 3. "Create statement" yazdırılabilir itemize mektup açar (tarih, kalemler, toplamlar, son tarih ve yasa atfı); "Print" tarayıcı yazdırma diyaloğunu açar, baskıda yalnızca mektup çıkar.
-4. Kaydedilen çıkışlar son tarihe göre sıralı listelenir: geçmiş olanlar **Overdue** (= "süre geçti"), ≤ 3 gün kalanlar **Due soon** (= "yaklaşıyor"), diğerleri **On track**. Veriler `localStorage`'da (`deposit-tracker:v1`) saklanır; düzenleme ve silme var.
+4. Kaydedilen çıkışlar son tarihe göre sıralı listelenir: geçmiş olanlar **Overdue** (= "süre geçti"), ≤ 3 gün kalanlar **Due soon** (= "yaklaşıyor"), diğerleri **On track**. Veriler `localStorage`'da (`deposit-tracker:v1`) saklanır; düzenleme ve silme var. Silme önce onay ister ("Delete X's move-out?"); silinen kayıt, listenin üstündeki "Deleted X. Undo" bildirimiyle tüm kesinti kalemleriyle geri alınabilir (düzenlenmekte olan kayıtsa kaydedilmemiş düzenlemeler de geri gelir). Bildirim bir sonraki silmeye ya da "Dismiss"e kadar durur; sayfa yenilenince geri alma imkânı kalkar.
 
 5. "Your details" kartında ev sahibinin adı ve posta adresi bir kez girilir (`deposit-tracker:landlord`), her kayıtta kiracının yönlendirme adresi tutulur; ikisi de mektupta gönderen/alıcı bloğu olarak basılır. Eksikse önizlemede uyarı çıkar.
-6. Tutar alanları doğrulanır: negatif, sayı olmayan ve çok büyük değerler hata verir; `$1,500` yazılabilir. Depozito zorunludur.
+6. Tutar alanları doğrulanır: negatif, sayı olmayan ve çok büyük değerler ile ikiden fazla ondalık (sent kesri, ör. `1500.555`) hata verir, sessizce yuvarlanmaz; `$1,500` yazılabilir. Depozito zorunludur.
 7. Kaydedilmemiş değişiklik varken başka kayda geçmek ya da yeni kayda başlamak onay ister; sayfadan çıkarken tarayıcı uyarır.
 8. Mobilde son tarih ve iade tutarı altta sabit bir çubukta görünür. Mektup önizlemesi Escape ile kapanır.
 

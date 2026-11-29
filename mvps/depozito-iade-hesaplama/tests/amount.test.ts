@@ -6,10 +6,19 @@ describe("parseAmount", () => {
     expect(parseAmount("")).toEqual({ value: 0, error: null, empty: true });
     expect(parseAmount("   ")).toEqual({ value: 0, error: null, empty: true });
   });
-  it("accepts zero and positive amounts, rounded to cents", () => {
+  it("accepts zero and positive amounts in dollars and cents", () => {
     expect(parseAmount("0")).toEqual({ value: 0, error: null, empty: false });
     expect(parseAmount("1500")).toEqual({ value: 1500, error: null, empty: false });
-    expect(parseAmount("12.345").value).toBe(12.35);
+    expect(parseAmount("12.34")).toEqual({ value: 12.34, error: null, empty: false });
+    expect(parseAmount("12.5").value).toBe(12.5);
+    expect(parseAmount("12.50").value).toBe(12.5);
+    expect(parseAmount("0.1").value).toBe(0.1);
+  });
+  it("rejects fractions of a cent instead of silently rounding them", () => {
+    expect(parseAmount("12.345").error).toMatch(/2 decimal places/i);
+    expect(parseAmount("$1,500.555").error).toMatch(/2 decimal places/i);
+    expect(parseAmount("1e-3").error).toMatch(/2 decimal places/i);
+    expect(parseAmount("12.340").error).toBeNull();
   });
   it("rejects negative amounts", () => {
     expect(parseAmount("-500").error).toMatch(/negative/i);
