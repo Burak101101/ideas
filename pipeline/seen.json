@@ -104,6 +104,21 @@
       "slug": "dis-klinigi-sigorta-kayit-takibi",
       "summary": "Küçük ABD diş kliniklerinin ofis yöneticileri hekim × sigorta şirketi kayıt başvurularını, belge sürelerini ve 3 yıllık yeniden kayıt tarihlerini tablolarla izliyor; gecikmeler ağ içi faturalamayı aylarca durduruyor.",
       "date": "2026-11-29"
+    },
+    {
+      "slug": "ortak-sayac-fatura-paylastirma",
+      "summary": "Tek sayaçlı küçük binaların ev sahipleri ana su/gaz faturasını her ay kiracılara oran esaslı elle bölüyor, kiracı itirazları ve şeffaflık kurallarıyla uğraşıyor.",
+      "date": "2026-11-30"
+    },
+    {
+      "slug": "kisa-donem-kira-vergi-takvimi",
+      "summary": "1–10 kısa dönem kiralık evi olan sahipler platformun ödemediği şehir/ilçe konaklama vergilerini ve izin yenilemelerini tablolarla izliyor, kaçırınca geriye dönük ceza ödüyor.",
+      "date": "2026-11-30"
+    },
+    {
+      "slug": "kira-yardimi-cift-odeme-takibi",
+      "summary": "Kira yardımlı daireleri olan küçük ev sahipleri idare payı/kiracı payı ödemelerini ve yeniden belgelendirme, denetim, kira artışı pencerelerini tablolarla izliyor.",
+      "date": "2026-11-30"
     }
   ]
 }
