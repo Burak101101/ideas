@@ -3,6 +3,7 @@ slug: kira-yardimi-cift-odeme-takibi
 found: 2026-11-30
 category: real-estate
 source: auto
+score: 3.00
 ---
 # Kira yardımlı dairelerde çift ödeme ve yenileme takibi
 
@@ -25,3 +26,15 @@ ABD'de 1–20 kira yardımlı dairesi olan, birden çok konut idaresiyle çalı�
 - Tablolar + paylaşılan takvim — forumda yaygın geçici çözüm.
 
 ## Kullanıcı notu
+
+## Değerlendirme (2026-11-30)
+| Kriter | Puan | Gerekçe + kaynak |
+|---|---|---|
+| talep | 3 | TrustMRR `real-estate`: 204 toplam, 17 ≥$2K gelir, oran %8.3 (orta, 10'un altında; `pipeline/logs/2026-11-30-trustmrr.md`). Kanıtlar üç BiggerPockets başlığı (tek forum); bir ev sahibinin aynı sorun için uygulama yapıp $12.99/ay istemesi ödeme isteğine işaret ediyor (https://www.biggerpockets.com/forums/517/topics/1287722-built-a-mobile-app-specifically-for-section-8-landlords-hap-payment-tracking-nspir), ancak bağımsız ikinci kaynak yok. |
+| büyüme | 3 | Alanın büyüdüğüne dair trend/rapor verisi yok; kira yardımı programı kapsamı politika ve bütçeye bağlı. Nötr puan. |
+| rekabet | 2 | Genel küçük ev sahibi uygulaması idare payı ile kiracı payını ayrı kayıt olarak tutup denetim raporu ve HAP sözleşmesi saklıyor (https://www.landlordstudio.com/property-type/affordable-housing); nişe özel yeni bir uygulama bölünmüş ödeme, denetim kontrol listesi ve yeniden belgelendirme uyarısı vaat ediyor (forum başlığı, yukarıda); HUD rehberi konut idarelerinin ev sahibi portallarında HAP geçmişi ve denetim tarihlerini ücretsiz gösterdiğini anlatıyor (https://www.hud.gov/sites/dfiles/PIH/documents/LLGuidebookforPHAs_Technology_Portal.pdf). |
+| farklılaşma | 3 | Birden çok konut idaresini tek takvimde birleştirmek ve kira artışı penceresini daire bazında saymak somut bir açı (https://www.biggerpockets.com/forums/899/topics/1272165-how-to-manage-section-8-recerts-rent-increases-and-inspections-efficiently), fakat çekirdek iki parçalı ödeme ve tarih uyarısı rakiplerde zaten var. |
+| dağıtım | 3 | Hedef kitle BiggerPockets Section 8 forumlarında toplanıyor (yukarıdaki başlıklar); ABD dışından erişim ve güven inşası zor, SEO alanında mülk yönetimi satıcıları baskın (https://www.turbotenant.com/property-management-software/affordable-housing/). |
+| yapılabilirlik | 4 | Daire, idare, iki parçalı tahakkuk/ödeme ve tarih penceresi hesapları; tarayıcıda CRUD, harici ücretli API yok. Her idarenin farklı kuralları yapılandırma gerektiriyor. |
+
+**Ortalama:** 3.00 — **Karar:** kaldı
