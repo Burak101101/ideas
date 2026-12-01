@@ -119,6 +119,16 @@
       "slug": "kira-yardimi-cift-odeme-takibi",
       "summary": "Kira yardımlı daireleri olan küçük ev sahipleri idare payı/kiracı payı ödemelerini ve yeniden belgelendirme, denetim, kira artışı pencerelerini tablolarla izliyor.",
       "date": "2026-11-30"
+    },
+    {
+      "slug": "kamyon-ek-ucret-talep-takibi",
+      "summary": "ABD'de broker yükü taşıyan küçük kamyoncular bekleme (detention) ve boşaltma (lumper) ücretlerini kanıt, süre ve rate con şartları eksik kaldığı için geri alamıyor.",
+      "date": "2026-12-01"
+    },
+    {
+      "slug": "ab-ambalaj-ulke-kaydi-takibi",
+      "summary": "AB'de sınır ötesi satan küçük e-ticaret dükkânları PPWR sonrası her ülkede ayrı ambalaj (EPR) kaydı, miktar beyanı ve temsilci yükümlülüğünü takip edemiyor.",
+      "date": "2026-12-01"
     }
   ]
 }
