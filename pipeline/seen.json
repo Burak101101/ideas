@@ -129,6 +129,16 @@
       "slug": "ab-ambalaj-ulke-kaydi-takibi",
       "summary": "AB'de sınır ötesi satan küçük e-ticaret dükkânları PPWR sonrası her ülkede ayrı ambalaj (EPR) kaydı, miktar beyanı ve temsilci yükümlülüğünü takip edemiyor.",
       "date": "2026-12-01"
+    },
+    {
+      "slug": "satici-finansmani-odeme-takibi",
+      "summary": "Satıcı finansmanıyla mülk satan küçük ABD'li yatırımcılar senetlerin amortisman tablosunu, ödemeleri, gecikme ücretlerini ve yıl sonu faiz bildirimini hataya açık tablolarla tutuyor; servis şirketleri senet başına aylık ücretle pahalı geliyor.",
+      "date": "2026-12-02"
+    },
+    {
+      "slug": "saas-kullanim-vergisi-takibi",
+      "summary": "Kaliforniya'nın 2027'de SaaS'ı vergilendirmesiyle küçük şirketler vergi kesmeyen satıcılardan aldıkları abonelikler için kullanım vergisini kendileri izleyip beyan etmek zorunda kalıyor.",
+      "date": "2026-12-02"
     }
   ]
 }
