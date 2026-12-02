@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { addDays, daysBetween, formatDate, isIsoDate, localToday, parseBankDate } from "@/lib/dates";
+import { addDays, daysBetween, formatDate, formatDays, isIsoDate, localToday, parseBankDate } from "@/lib/dates";
 
 describe("dates", () => {
+  it("formats day counts with the right plural", () => {
+    expect(formatDays(1)).toBe("1 day");
+    expect(formatDays(0)).toBe("0 days");
+    expect(formatDays(20)).toBe("20 days");
+  });
   it("validates ISO dates", () => {
     expect(isIsoDate("2026-02-28")).toBe(true);
     expect(isIsoDate("2026-02-30")).toBe(false);

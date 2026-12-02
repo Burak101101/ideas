@@ -105,7 +105,7 @@ export default function Matcher() {
         </div>
       )}
 
-      <div role="tablist" aria-label="Sections" className="mb-4 flex gap-1 overflow-x-auto border-b border-ink/10">
+      <div role="tablist" aria-label="Sections" className="mb-4 flex flex-wrap gap-x-1 border-b border-ink/10">
         {TABS.map((t) => (
           <button
             key={t}

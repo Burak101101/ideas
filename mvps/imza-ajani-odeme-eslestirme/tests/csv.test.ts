@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPayments, guessMapping, parseCsv } from "@/lib/csv";
+import { buildPayments, guessMapping, parseCsv, parseCsvLines } from "@/lib/csv";
 
 describe("parseCsv", () => {
   it("handles quotes, escaped quotes, CRLF and blank lines", () => {
@@ -13,6 +13,13 @@ describe("parseCsv", () => {
   it("detects semicolon and tab delimiters and strips BOM", () => {
     expect(parseCsv("﻿a;b;c\n1;2;3")).toEqual([["a", "b", "c"], ["1", "2", "3"]]);
     expect(parseCsv("a\tb\n1\t2")).toEqual([["a", "b"], ["1", "2"]]);
+  });
+  it("parseCsvLines remembers the file line each row starts on", () => {
+    const t = 'Date,Desc,Amount\n\n11/03/2026,"a\nb",1\r\n\r\n11/04/2026,c,2\n';
+    expect(parseCsvLines(t)).toEqual({
+      rows: [["Date", "Desc", "Amount"], ["11/03/2026", "a\nb", "1"], ["11/04/2026", "c", "2"]],
+      lines: [1, 3, 6],
+    });
   });
   it("keeps newlines inside quoted fields", () => {
     expect(parseCsv('a,b\n"x\ny",2')).toEqual([["a", "b"], ["x\ny", "2"]]);
@@ -56,5 +63,11 @@ describe("buildPayments", () => {
     const r = buildPayments([["bad", "x", "10"], ["2026-11-03", "ok", "abc"], ["2026-11-03", "ok", "10"]], { date: 0, description: 1, amount: 2, credit: -1 }, false);
     expect(r.payments).toHaveLength(1);
     expect(r.invalid).toEqual([1, 2]);
+  });
+  it("reports the real file line when blank lines were skipped", () => {
+    const { rows, lines } = parseCsvLines("Date,Desc,Amount\n\n11/03/2026,ok,10\n\nbad,x,1\n");
+    const r = buildPayments(rows, { date: 0, description: 1, amount: 2, credit: -1 }, true, lines);
+    expect(r.payments).toHaveLength(1);
+    expect(r.invalid).toEqual([5]);
   });
 });

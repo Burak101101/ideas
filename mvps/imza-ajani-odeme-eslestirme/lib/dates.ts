@@ -49,3 +49,8 @@ export function parseBankDate(raw: string): string | null {
   }
   return null;
 }
+
+/** "1 day", "20 days". */
+export function formatDays(n: number): string {
+  return `${n} ${n === 1 ? "day" : "days"}`;
+}

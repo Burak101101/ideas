@@ -31,6 +31,14 @@ describe("storage", () => {
     expect(r.error).toBeNull();
     expect(r.ledger).toEqual(sample);
   });
+  it("rejects a backup where a job got more than its fee", () => {
+    const over = JSON.parse(exportJson(sample));
+    over.ledger.payments.push({ id: "q", date: "2026-11-11", description: "ACH 2", amountCents: 5000 });
+    over.ledger.allocations.push({ id: "y", paymentId: "q", jobId: "a", amountCents: 5000 });
+    expect(parseImport(JSON.stringify(over)).error).toMatch(/invalid/);
+    over.ledger.jobs[0].feeCents = 20000;
+    expect(parseImport(JSON.stringify(over)).error).toBeNull();
+  });
   it("rejects foreign, malformed or inconsistent files entirely", () => {
     expect(parseImport("nope").error).toMatch(/not valid JSON/);
     expect(parseImport('{"a":1}').error).toMatch(/not an export/);

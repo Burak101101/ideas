@@ -35,3 +35,23 @@ test("separate credit column format", async ({ page }) => {
   await expect(payments(page)).toHaveCount(1);
   await expect(payments(page).first()).toContainText("$95.00");
 });
+
+test("two identical same-day deposits in one file are both imported; bad line number is the real one", async ({ page }) => {
+  await open(page);
+  const csv = "Posting Date,Description,Amount\n\n11/29/2026,DEP SAME,75.00\n11/29/2026,DEP SAME,75.00\n\nnot a date,X,1\n";
+  await importCsv(page, csv);
+  const sec = page.getByRole("region", { name: "Import bank CSV" });
+  await sec.getByRole("button", { name: "Import payments" }).click();
+  const note = page.getByRole("alert").filter({ hasText: "Imported" }); // unreadable row → error notice
+  await expect(note).toContainText("Imported 2 incoming payments");
+  await expect(note).not.toContainText("already imported");
+  await expect(note).toContainText("line 6");
+  await expect(payments(page)).toHaveCount(2);
+
+  // an overlapping statement with one extra copy adds just that one
+  await importCsv(page, "Posting Date,Description,Amount\n11/29/2026,DEP SAME,75.00\n11/29/2026,DEP SAME,75.00\n11/29/2026,DEP SAME,75.00\n");
+  await sec.getByRole("button", { name: "Import payments" }).click();
+  await expect(page.getByRole("status")).toContainText("Imported 1 incoming payment.");
+  await expect(page.getByRole("status")).toContainText("2 already imported");
+  await expect(payments(page)).toHaveCount(3);
+});

@@ -23,15 +23,20 @@ export function isLedger(x: unknown): x is Ledger {
   const d = x.settings.overdueDays;
   if (!(typeof d === "number" && Number.isInteger(d) && d >= 0 && d <= MAX_OVERDUE_DAYS)) return false;
   if (!x.jobs.every(isJob) || !x.payments.every(isPayment) || !x.allocations.every(isAlloc)) return false;
-  const jobIds = new Set((x.jobs as Job[]).map((j) => j.id));
+  const jobs = new Map((x.jobs as Job[]).map((j) => [j.id, j]));
   const payments = new Map((x.payments as Payment[]).map((p) => [p.id, p]));
-  if (jobIds.size !== x.jobs.length || payments.size !== x.payments.length) return false;
+  if (jobs.size !== x.jobs.length || payments.size !== x.payments.length) return false;
   const perPayment = new Map<string, number>();
+  const perJob = new Map<string, number>();
   for (const a of x.allocations as Allocation[]) {
-    if (!jobIds.has(a.jobId) || !payments.has(a.paymentId)) return false;
+    if (!jobs.has(a.jobId) || !payments.has(a.paymentId)) return false;
     perPayment.set(a.paymentId, (perPayment.get(a.paymentId) ?? 0) + a.amountCents);
+    perJob.set(a.jobId, (perJob.get(a.jobId) ?? 0) + a.amountCents);
   }
-  return [...perPayment].every(([id, total]) => total <= payments.get(id)!.amountCents);
+  return (
+    [...perPayment].every(([id, total]) => total <= payments.get(id)!.amountCents) &&
+    [...perJob].every(([id, total]) => total <= jobs.get(id)!.feeCents)
+  );
 }
 
 export function loadData(storage: Pick<Storage, "getItem"> | undefined): Ledger {

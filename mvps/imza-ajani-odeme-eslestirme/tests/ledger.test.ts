@@ -127,16 +127,33 @@ describe("overdue + stats", () => {
 });
 
 describe("import + removal", () => {
-  it("skips duplicates already in the ledger or repeated in the file", () => {
+  it("skips rows already in the ledger but keeps identical rows that are new in the file", () => {
     const l = L([], [pay("p", "2026-11-10", 150, "ACH ACME")]);
     const r = importPayments(l, [
       { date: "2026-11-10", description: "ACH ACME", amountCents: 15000 },
       { date: "2026-11-11", description: "X", amountCents: 100 },
       { date: "2026-11-11", description: "X", amountCents: 100 },
     ]);
-    expect(r.added).toBe(1);
-    expect(r.duplicates).toBe(2);
-    expect(r.ledger.payments).toHaveLength(2);
+    expect(r.added).toBe(2);
+    expect(r.duplicates).toBe(1);
+    expect(r.ledger.payments).toHaveLength(3);
+  });
+  it("two identical same-day deposits in one file are both kept", () => {
+    const row = { date: "2026-11-29", description: "DEP SAME", amountCents: 7500 };
+    const r = importPayments(L([], []), [row, { ...row }]);
+    expect(r.added).toBe(2);
+    expect(r.duplicates).toBe(0);
+  });
+  it("overlapping statements only add the extra copies (counts, not just keys)", () => {
+    const row = { date: "2026-11-29", description: "DEP SAME", amountCents: 7500 };
+    const once = importPayments(L([], []), [row, { ...row }]).ledger;
+    const again = importPayments(once, [row, { ...row }, { ...row }]);
+    expect(again.added).toBe(1);
+    expect(again.duplicates).toBe(2);
+    expect(again.ledger.payments).toHaveLength(3);
+    const same = importPayments(once, [row, { ...row }]);
+    expect(same.added).toBe(0);
+    expect(same.duplicates).toBe(2);
   });
   it("removing a job or payment drops its allocations", () => {
     let l = L([job("a", "2026-11-01", "Acme", 150)], [pay("p", "2026-11-10", 150)]);

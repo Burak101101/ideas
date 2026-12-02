@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { buildPayments, guessMapping, parseCsv, type Mapping } from "@/lib/csv";
+import { buildPayments, guessMapping, parseCsvLines, type Mapping } from "@/lib/csv";
 import { formatDate } from "@/lib/dates";
 import { importPayments, paymentAssignedCents, paymentUnassignedCents, removePayment } from "@/lib/ledger";
 import { formatMoney } from "@/lib/money";
@@ -9,7 +9,7 @@ import MatchPanel from "./match-panel";
 import type { TabProps } from "./matcher";
 import { btnDanger, btnGhost, btnPrimary, card, input, inputBase, label, plural } from "./ui";
 
-type Draft = { name: string; rows: string[][]; hasHeader: boolean; format: "signed" | "credit"; date: number; description: number; amount: number };
+type Draft = { name: string; rows: string[][]; lines: number[]; hasHeader: boolean; format: "signed" | "credit"; date: number; description: number; amount: number };
 
 const MAX_FILE_BYTES = 5_000_000;
 
@@ -31,7 +31,7 @@ export default function PaymentsTab(props: TabProps) {
       setDraftError("That file is larger than 5 MB. Export a shorter date range from your bank.");
       return;
     }
-    const rows = parseCsv(await f.text());
+    const { rows, lines } = parseCsvLines(await f.text());
     if (rows.length === 0) {
       setDraft(null);
       setDraftError("That file has no rows.");
@@ -42,6 +42,7 @@ export default function PaymentsTab(props: TabProps) {
     setDraft({
       name: f.name,
       rows,
+      lines,
       hasHeader,
       format: g.credit >= 0 ? "credit" : "signed",
       date: g.date,
@@ -68,7 +69,7 @@ export default function PaymentsTab(props: TabProps) {
       amount: draft.format === "signed" ? draft.amount : -1,
       credit: draft.format === "credit" ? draft.amount : -1,
     };
-    const r = buildPayments(draft.rows, map, draft.hasHeader);
+    const r = buildPayments(draft.rows, map, draft.hasHeader, draft.lines);
     if (r.payments.length === 0 && r.outgoing === 0) {
       setDraftError("No rows could be read with these columns. Check the date and amount columns.");
       return;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { formatDate } from "@/lib/dates";
+import { formatDate, formatDays } from "@/lib/dates";
 import { companyStats, MAX_OVERDUE_DAYS, overdueByCompany } from "@/lib/ledger";
 import { formatMoney } from "@/lib/money";
 import type { TabProps } from "./matcher";
@@ -73,7 +73,7 @@ export default function OverdueTab({ ledger, setLedger, today }: TabProps) {
                         {job.orderNo && <> · #{job.orderNo}</>}
                       </span>
                       <span className="tabular-nums">
-                        {formatMoney(owedCents)} · <span className="text-brick">{daysOld} days</span>
+                        {formatMoney(owedCents)} · <span className="text-brick">{formatDays(daysOld)}</span>
                       </span>
                     </li>
                   ))}
@@ -110,7 +110,7 @@ export default function OverdueTab({ ledger, setLedger, today }: TabProps) {
                       {s.paidJobs} / {s.jobs}
                     </td>
                     <td className="py-1.5 pr-2 tabular-nums">{formatMoney(s.owedCents)}</td>
-                    <td className="py-1.5 tabular-nums">{s.avgDaysToPay === null ? "—" : `${s.avgDaysToPay} days`}</td>
+                    <td className="py-1.5 tabular-nums">{s.avgDaysToPay === null ? "—" : formatDays(s.avgDaysToPay)}</td>
                   </tr>
                 ))}
               </tbody>

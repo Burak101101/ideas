@@ -100,17 +100,24 @@ export function removeJob(l: Ledger, jobId: string): Ledger {
 
 const payKey = (p: Omit<Payment, "id">) => `${p.date}|${p.amountCents}|${p.description.trim().toLowerCase()}`;
 
+/**
+ * Adds incoming rows, skipping ones already in the ledger (overlapping statements).
+ * Duplicates are counted, not just keyed: if a row appears twice in the file and once in the
+ * ledger, one copy is added — two identical same-day deposits are real, separate payments.
+ */
 export function importPayments(l: Ledger, rows: Omit<Payment, "id">[]): { ledger: Ledger; added: number; duplicates: number } {
-  const seen = new Set(l.payments.map(payKey));
+  const existing = new Map<string, number>();
+  for (const p of l.payments) existing.set(payKey(p), (existing.get(payKey(p)) ?? 0) + 1);
   const fresh: Payment[] = [];
   let duplicates = 0;
   for (const r of rows) {
     const k = payKey(r);
-    if (seen.has(k)) {
+    const left = existing.get(k) ?? 0;
+    if (left > 0) {
+      existing.set(k, left - 1);
       duplicates++;
       continue;
     }
-    seen.add(k);
     fresh.push({ id: newId(), date: r.date, description: r.description, amountCents: r.amountCents });
   }
   return { ledger: { ...l, payments: [...l.payments, ...fresh] }, added: fresh.length, duplicates };
