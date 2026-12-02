@@ -3,6 +3,7 @@ slug: satici-finansmani-odeme-takibi
 found: 2026-12-02
 category: real-estate
 source: auto
+score: 2.83
 ---
 # Satıcı finansmanıyla ev satan küçük yatırımcıların taksit ve borç bakiyesi takibi
 
@@ -22,3 +23,15 @@ ABD'de 1–15 adet satıcı finansmanlı / subject-to / özel borç senedi tutan
 - Bireysel senet takip yazılımları — forumda $23–47/ay'a çıkan fiyat aktarılıyor (doğrulanmadı) — küçük kullanıcı için fiyat/değer dengesi bozulmuş.
 - Genel kira yönetimi araçları — başlıktaki kullanıcı Pro üyeliğindeki kira aracında senet takibi yapamadığını söylüyor.
 - Elle: Google Sheets / Excel amortisman tablosu — formül hatası riski, alıcıyla paylaşılan tek kayıt yok, yıl sonu faiz toplamı elle çıkarılıyor.
+
+## Değerlendirme (2026-12-02)
+| Kriter | Puan | Gerekçe + kaynak |
+|---|---|---|
+| talep | 3 | TrustMRR `real-estate`: 207 toplam, 18'i ≥$2K gelir (oran %8.7, orta sinyal ama mutlak sayı düşük; `pipeline/logs/2026-12-02-trustmrr.md`). Aynı ihtiyacı soran çok sayıda BiggerPockets başlığı var (dosyadaki kaynaklar; ayrıca https://biggerpockets.com/forums/49/topics/1232769-looking-for-a-low-cost-loan-servicing-software, https://www.biggerpockets.com/forums/899/topics/1188455-software-for-tracking-both-rentals-and-seller-financed-notes). Ancak belirtilen ödeme isteği düşük: ayda ~$10 (dosyadaki 2025-06-16 yanıtı). |
+| büyüme | 2 | Satıcı finansmanının 2026'da arttığına dair ulusal veri bulunamadı (veri yok). Pew'e göre land contract'lar 2005–2025 arasında tek aileli konut satışlarının tahmini %0.4'ü (https://www.pew.org/es/research-and-analysis/issue-briefs/2026/08/expanding-mortgage-access-can-help-reduce-reliance-on-land-contracts). |
+| rekabet | 2 | Küçük senet sahibine yönelik ürünler zaten var: ilk senedi ücretsiz takip eden, amortisman, gecikme ücreti, yıl sonu faiz özeti ve borçlu portalı sunan bir araç (kurucu tanıtımı, https://www.biggerpockets.com/forums/517/topics/1296049-loanloop-loan-tracking-software-for-private-lenders-first-loan-free); ACH, borçlu portalı ve gecikme bildirimi sunan, senet başına $25/ay'dan başlayan bir hizmet (https://noteserv.netlify.app); senet yönetim yazılımı (https://www.capterra.com/p/139965/Note-Dashboard/); ücretsiz özel kredi defteri şablonu (https://www.taskade.com/app/private-loan-ledger-u6ncc7prcp0e1opq). Bunlara üçüncü taraf servis şirketleri ekleniyor. |
+| farklılaşma | 2 | Planlanan çekirdek (amortisman, ödeme kaydı, gecikme ücreti, yıl sonu faiz toplamı, alıcıyla paylaşılan kayıt) yukarıdaki ücretsiz veya ucuz rakiplerde zaten var. Kalan fark yalnızca fiyat. |
+| dağıtım | 3 | BiggerPockets'ta yoğun ve erişilebilir bir topluluk var, ancak aynı forumda rakip kurucular zaten ürün tanıtıyor (yukarıdaki LoanLoop başlığı). |
+| yapılabilirlik | 5 | Amortisman hesabı, ödeme defteri, gecikme ücreti kuralı ve yıllık faiz özeti saf hesaplama. ~10 günde ve ücretli API olmadan yapılabilir. |
+
+**Ortalama:** 2.83 — **Karar:** kaldı

@@ -4,7 +4,7 @@ found: 2026-12-01
 category: ecommerce
 source: auto
 score: 3.50
-priority: 2
+priority: 1
 ---
 # Sınır ötesi satan küçük AB e-ticaret işletmelerinin ülke ülke ambalaj (EPR) kaydı ve beyanı
 
