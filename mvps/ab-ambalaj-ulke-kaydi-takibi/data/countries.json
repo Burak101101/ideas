@@ -1,0 +1,141 @@
+{
+  "verifiedOn": "2026-12-03",
+  "countries": [
+    {
+      "code": "DE",
+      "name": "Germany",
+      "registry": {
+        "name": "LUCID Packaging Register (Stiftung Zentrale Stelle Verpackungsregister)",
+        "url": "https://www.verpackungsregister.org/en/registration"
+      },
+      "registryNote": "Register in LUCID yourself before the first sale, and join a dual system (system participation) for packaging that ends up with private end users.",
+      "representative": {
+        "status": "required-if-not-established",
+        "note": "Since 12 August 2026, companies without a branch in Germany must appoint one authorised representative and enter it in LUCID before the first sale. Registration itself stays your own duty.",
+        "sourceUrl": "https://www.verpackungsregister.org/en/ppwr/authorised-representative"
+      },
+      "schedules": [
+        {
+          "id": "de-annual",
+          "frequency": "annual",
+          "label": "Year-end volume report to LUCID",
+          "dueMonth": 5,
+          "dueDay": 15,
+          "appliesWhen": "All registered producers. Your dual-system contract may set its own, more frequent reporting periods.",
+          "sourceUrl": "https://www.verpackungsregister.org/en/lucid-packaging-register/data-reporting"
+        }
+      ],
+      "sources": [
+        { "label": "LUCID: how to register", "url": "https://www.verpackungsregister.org/en/registration" },
+        { "label": "LUCID: data reporting", "url": "https://www.verpackungsregister.org/en/lucid-packaging-register/data-reporting" },
+        { "label": "LUCID: authorised representative", "url": "https://www.verpackungsregister.org/en/ppwr/authorised-representative" }
+      ]
+    },
+    {
+      "code": "FR",
+      "name": "France",
+      "registry": {
+        "name": "ADEME unique identification number (UIN), obtained through a packaging eco-organisation (e.g. Citeo)",
+        "url": "https://filieres-rep.ademe.fr/en/identifiant-unique"
+      },
+      "registryNote": "Each EPR scheme you fall under needs its own UIN, issued by ADEME. You must join an approved eco-organisation before you can declare.",
+      "representative": {
+        "status": "unclear",
+        "note": "ADEME describes appointing an authorised representative as optional. EU Regulation 2025/40 Art. 45(3) requires one for sellers not established in the country from 12 August 2026, but a Commission proposal would suspend that obligation. Check the current status.",
+        "sourceUrl": "https://filieres-rep.ademe.fr/en/identifiant-unique"
+      },
+      "schedules": [
+        {
+          "id": "fr-annual",
+          "frequency": "annual",
+          "label": "Annual household packaging declaration (previous year)",
+          "dueMonth": 2,
+          "dueDay": 28,
+          "appliesWhen": "Household packaging declared to the eco-organisation. Invoicing follows separately.",
+          "sourceUrl": "https://ecd-bo.citeo.com/ecd2/medias/citeo/public/fr/guide-du-tarif-des-emballages-de-la-restauration-2026.pdf"
+        }
+      ],
+      "sources": [
+        { "label": "ADEME: unique identification numbers", "url": "https://filieres-rep.ademe.fr/en/identifiant-unique" },
+        { "label": "Service-Public: EPR streams", "url": "https://entreprendre.service-public.gouv.fr/vosdroits/F37937?lang=en" },
+        { "label": "Citeo 2026 tariff guide (declaration deadline)", "url": "https://ecd-bo.citeo.com/ecd2/medias/citeo/public/fr/guide-du-tarif-des-emballages-de-la-restauration-2026.pdf" }
+      ]
+    },
+    {
+      "code": "ES",
+      "name": "Spain",
+      "registry": {
+        "name": "Registro de Productores de Producto, packaging section (MITECO)",
+        "url": "https://www.miteco.gob.es/es/calidad-y-evaluacion-ambiental/temas/prevencion-y-gestion-residuos/registro-productores-producto/registro-productores-producto-seccion-envases.html"
+      },
+      "registryNote": "Producers (or their authorised representatives) register in the packaging section of the producer register, then file the annual packaging declaration electronically.",
+      "representative": {
+        "status": "required-if-not-established",
+        "note": "Sellers not established in Spain that sell directly to end users there must appoint an authorised representative for EPR. Not needed if you have a Spanish subsidiary.",
+        "sourceUrl": "https://www.miteco.gob.es/es/calidad-y-evaluacion-ambiental/temas/prevencion-y-gestion-residuos/registro-productores-producto/registro-productores-producto-seccion-envases.html"
+      },
+      "schedules": [
+        {
+          "id": "es-annual",
+          "frequency": "annual",
+          "label": "Annual declaration of packaging placed on the market (previous year)",
+          "dueMonth": 3,
+          "dueDay": 31,
+          "appliesWhen": "All registered producers (Royal Decree 1055/2022, Art. 16). Under 15 t/year a simplified declaration is available.",
+          "sourceUrl": "https://www.miteco.gob.es/es/calidad-y-evaluacion-ambiental/temas/prevencion-y-gestion-residuos/registro-productores-producto/registro-productores-producto-seccion-envases.html"
+        }
+      ],
+      "sources": [
+        { "label": "MITECO: producer register, packaging section", "url": "https://www.miteco.gob.es/es/calidad-y-evaluacion-ambiental/temas/prevencion-y-gestion-residuos/registro-productores-producto/registro-productores-producto-seccion-envases.html" },
+        { "label": "MITECO: packaging FAQ (PDF)", "url": "https://www.miteco.gob.es/content/dam/miteco/es/calidad-y-evaluacion-ambiental/sgecocir/envases/registro-productores-de-producto/251203_FAQ_envases_def-4.pdf" }
+      ]
+    },
+    {
+      "code": "IT",
+      "name": "Italy",
+      "registry": {
+        "name": "CONAI (national packaging consortium), declarations via the Conaiweb portal",
+        "url": "https://www.conai.org/"
+      },
+      "registryNote": "The declaration frequency of the CONAI environmental contribution depends on the contribution owed in the previous year.",
+      "representative": {
+        "status": "unclear",
+        "note": "No Italian guidance found. EU Regulation 2025/40 Art. 45(3) requires one for sellers not established in the country from 12 August 2026, but a Commission proposal would suspend that obligation. Check the current status.",
+        "sourceUrl": "https://oeil.europarl.europa.eu/oeil/en/document-summary?id=1878154"
+      },
+      "schedules": [
+        {
+          "id": "it-annual",
+          "frequency": "annual",
+          "label": "Annual CONAI contribution declaration",
+          "dueMonth": 1,
+          "dueDay": 20,
+          "appliesWhen": "Small contribution: up to €2,000 per year (thresholds as published for 2020; not confirmed for 2026).",
+          "sourceUrl": "https://assolombarda.it/servizi/ambiente/circolare-conai-variazione-soglie-di-esenzione"
+        },
+        {
+          "id": "it-quarterly",
+          "frequency": "quarterly",
+          "label": "Quarterly CONAI contribution declaration",
+          "dueDay": 20,
+          "appliesWhen": "Contribution over €2,000 up to €31,000 per year (2020 thresholds; not confirmed for 2026).",
+          "sourceUrl": "https://www.puntosicuro.it/gestione-rifiuti-C-122/gestione-imballaggi-adempimenti-conai-la-scadenza-del-20-ottobre-AR-26838/"
+        },
+        {
+          "id": "it-monthly",
+          "frequency": "monthly",
+          "label": "Monthly CONAI contribution declaration",
+          "dueDay": 20,
+          "appliesWhen": "Contribution over €31,000 per year (2020 thresholds; not confirmed for 2026).",
+          "sourceUrl": "https://www.puntosicuro.it/gestione-rifiuti-C-122/gestione-imballaggi-adempimenti-conai-la-scadenza-del-20-ottobre-AR-26838/"
+        }
+      ],
+      "sources": [
+        { "label": "CONAI", "url": "https://www.conai.org/" },
+        { "label": "Assolombarda: CONAI thresholds circular (2020)", "url": "https://assolombarda.it/servizi/ambiente/circolare-conai-variazione-soglie-di-esenzione" },
+        { "label": "PuntoSicuro: CONAI declaration deadlines", "url": "https://www.puntosicuro.it/gestione-rifiuti-C-122/gestione-imballaggi-adempimenti-conai-la-scadenza-del-20-ottobre-AR-26838/" },
+        { "label": "EU Parliament: proposal to suspend Art. 45(3)", "url": "https://oeil.europarl.europa.eu/oeil/en/document-summary?id=1878154" }
+      ]
+    }
+  ]
+}
