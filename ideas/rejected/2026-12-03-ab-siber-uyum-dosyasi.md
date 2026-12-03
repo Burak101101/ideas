@@ -3,6 +3,7 @@ slug: ab-siber-uyum-dosyasi
 found: 2026-12-03
 category: security
 source: auto
+score: 3.00
 ---
 # AB siber dayanıklılık yasası uyum dosyası (mikro/küçük yazılım ve cihaz üreticileri)
 
@@ -25,3 +26,15 @@ AB pazarına yazılım, uygulama, firmware ya da bağlı cihaz satan 1–50 kiş
 - Hukuk ve danışmanlık firmaları — saatlik ücret. Belgeleri yine üretici hazırlıyor.
 
 ## Kullanıcı notu
+
+## Değerlendirme (2026-12-03)
+| Kriter | Puan | Gerekçe + kaynak |
+|---|---|---|
+| talep | 4 | TrustMRR `security`: 215 toplam, 24'ü ≥$2K gelir (%11.2), 21'i ≥$2K MRR (`pipeline/logs/2026-12-03-trustmrr.md`). Oran %10'un üstünde ama mutlak sayı düşük. ENISA anketinde katılımcıların %70'ten fazlası teknik dokümantasyon şablonu istiyor (https://www.enisa.europa.eu/news/where-do-smes-stand-in-preparing-for-the-cyber-resilience-act). Ödeme isteğine dair doğrudan kanıt yok. |
+| büyüme | 4 | Bildirim yükümlülüğü 11.09.2026'da başladı, tam uygulama 11.12.2027'de (https://news.ycombinator.com/item?id=50157847). Yükümlülük kapsamı ve son tarih yaklaştıkça talep artacak. AB, KOBİ'ler için ayrı fonlama ve projeler açtı (https://digital-strategy.ec.europa.eu/en/policies/cra-msmes). |
+| rekabet | 2 | Alan hızla doluyor. Eclipse Foundation, KOBİ'ler için ücretsiz bir CRA araç seti yayımladı (10.09.2026): öz değerlendirme portalı, SBOM ve "CRA-ready reports" üretimi (https://newsroom.eclipse.org/node/44033). AB fonlu CONFIRMATE, CRACY, CYBERFORT projeleri var (https://digital-strategy.ec.europa.eu/en/policies/cra-msmes). Ücretli SaaS'lar da var: Cyber Resilience Platform (https://www.producthunt.com/products/cyber-resilience-platform/launches), ONEKEY Compliance Wizard (https://drj.com/industry_news/onekey-vulnerability-management-and-sbom-generation-are-key-to-cra-compliance/), $49/ay'dan başlayan CRA aracı (dosyadaki Capterra linki, doğrulanmadı). ENISA'nın ücretsiz olgunluk modeli ve öz denetim anketi de mevcut (https://www.enisa.europa.eu/sites/default/files/2026-07/SME%20maturity%20assessment%20model_final.pdf). |
+| farklılaşma | 2 | Dosyadaki boşluk (doldurulabilir teknik dosya + son tarih takibi + 24 saatlik bildirim akışı), ücretsiz Eclipse/OCCTET araçlarının (öz değerlendirme, raporlama) ve ENISA modelinin büyük ölçüde kapsadığı bir alan. Somut ayrıştırıcı olarak yalnızca "firmware/cihaz üreticisine odak" kalıyor; bu da bir hipotez, kanıtı yok. Komisyonun basitleştirilmiş teknik dokümantasyon formu yayımlaması ihtimali (digital-strategy.ec.europa.eu) şablon değerini düşürebilir. |
+| dağıtım | 3 | ENISA, Digital SME, Eclipse/OpenSSF toplulukları ve "CRA technical documentation template" gibi SEO aramaları mevcut (https://openssf.org/cra-ebook-pdf). Ancak hedef kitle 27 ülkeye ve yazılım/donanım arasında dağınık. Ücretsiz resmi araçlar da aynı kanallarda öne çıkıyor. |
+| yapılabilirlik | 3 | Şablon + kontrol listesi + takvim, ücretli API olmadan ~10 günde yapılabilir. Ancak bir uygulayıcının "over 200 compliance checkpoints" tahmini (https://chambers.com/articles/the-eu-cyber-resilience-act-over-200-compliance-checkpoints-can-smes-really-cope-no-they-can-t) ve hukuki doğruluk gereği, güvenilir bir çekirdeği 10 günde çıkarmayı zorlaştırıyor. |
+
+**Ortalama:** 3.00 — **Karar:** kaldı

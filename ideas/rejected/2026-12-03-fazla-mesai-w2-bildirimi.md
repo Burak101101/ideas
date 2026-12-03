@@ -3,6 +3,7 @@ slug: fazla-mesai-w2-bildirimi
 found: 2026-12-03
 category: fintech
 source: auto
+score: 3.17
 ---
 # Vergisiz fazla mesai için W-2 (kod TT) tutarının hesaplanması
 
@@ -25,3 +26,15 @@ Saatlik çalışanı olan 5–100 kişilik ABD işletmeleri (restoran, sağlık,
 - Aramada bordro kaydı ve zaman çizelgesinden işçi başına kod TT tutarını hesaplayan bağımsız bir araç bulunamadı.
 
 ## Kullanıcı notu
+
+## Değerlendirme (2026-12-03)
+| Kriter | Puan | Gerekçe + kaynak |
+|---|---|---|
+| talep | 3 | TrustMRR `fintech`: 524 toplam, 27'si ≥$2K gelir (%5.2), 20'si ≥$2K MRR (`pipeline/logs/2026-12-03-trustmrr.md`). Oran %3–10 arasında, yani orta sinyal. Dosyadaki somut kanıt bir CPA makalesi ve bir forum başlığındaki iki kullanıcı (https://accountants.intuit.com/community/proseries-product-discussions-9/overtime-code-12tt-71043). Bunlar sorunu gösteriyor ama ödeme isteği göstermiyor. |
+| büyüme | 3 | Kod TT bildirimi 2026 vergi yılıyla zorunlu oldu (https://taxnews.ey.com/news/2026-1738-irs-updates-2026-guidance-on-overtime-deduction-with-information-for-employers-and-employees). Ancak indirim geçici: "The deduction is available only for tax years 2025 through 2028, unless Congress extends it." (https://quickbooks.intuit.com/r/taxes/no-tax-on-overtime/). Talep de yılda bir kez, Ocak'ta yoğunlaşıyor. |
+| rekabet | 3 | Bordro sağlayıcıları özelliği kendi ürünlerine ekliyor: otomatik "OBBBA overtime premium" kalem tipi (https://www.thomsonreuters.com/en-us/help/accounting-cs/enter-payroll-checks/set-up-pay-items-obbba-ot-prem), gerçek regular rate üzerinden dönem bazlı prim hesabı (https://fingercheck.com/payroll-software/overtime-reported-on-w2/), TaxBandits rehberi (https://blog.taxbandits.com/obbbas-no-tax-on-overtime-rule-what-small-business-owners-must-report-on-2026-w-2s/). Aramada bağımsız bir yıllık TT hesaplayıcısı bulunamadı. |
+| farklılaşma | 4 | Somut bir cevap var: haftalık saat CSV'sinden FLSA iş haftası bazında primi yeniden kurmak, ikramiyeyi regular rate'e katmak ve bordro kaydıyla farkı açıklamak. CPA Practice Advisor'ın tarif ettiği uyuşmazlık tam olarak bu (https://www.cpapracticeadvisor.com/2026/10/13/when-box-12-code-tt-will-not-tie-to-the-payroll-register/191510/). |
+| dağıtım | 3 | Muhasebeci forumları ve "code TT calculator" gibi yüksek niyetli aramalar var. Ancak pencere dar: W-2 son tarihi 31.01.2027 ve kuyrukta önde bir fikir bekliyor. MVP çıktığında sezonun büyük kısmı geçmiş olabilir. |
+| yapılabilirlik | 3 | Hesap deterministik ve tarayıcıda yapılabilir, ücretli API gerekmiyor. Ama eyalet günlük fazla mesaisi (FLSA dışı, TT'ye girmez), bordro dönemi ile iş haftasının kayması ve regular rate istisnaları doğruluk riski taşıyor. Hatalı çıktı W-2c ve IRC 6721/6722 cezası doğurur (CPA Practice Advisor). |
+
+**Ortalama:** 3.17 — **Karar:** kaldı
