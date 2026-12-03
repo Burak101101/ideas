@@ -139,6 +139,16 @@
       "slug": "saas-kullanim-vergisi-takibi",
       "summary": "Kaliforniya'nın 2027'de SaaS'ı vergilendirmesiyle küçük şirketler vergi kesmeyen satıcılardan aldıkları abonelikler için kullanım vergisini kendileri izleyip beyan etmek zorunda kalıyor.",
       "date": "2026-12-02"
+    },
+    {
+      "slug": "ab-siber-uyum-dosyasi",
+      "summary": "AB'ye dijital ürün satan mikro/küçük yazılım ve cihaz üreticileri Siber Dayanıklılık Yasası'nın açık bildirimi (Eylül 2026) ve teknik dosya/SBOM (Aralık 2027) yükümlülüklerini düzenleyici ekipleri olmadan hazırlayamıyor.",
+      "date": "2026-12-03"
+    },
+    {
+      "slug": "fazla-mesai-w2-bildirimi",
+      "summary": "ABD'li küçük işverenler ve muhasebecileri 2026 W-2'lerinde zorunlu kod TT nitelikli fazla mesai priminin bordro kaydıyla örtüşmemesi nedeniyle tutarı haftalık saatlerden elle yeniden hesaplıyor.",
+      "date": "2026-12-03"
     }
   ]
 }
