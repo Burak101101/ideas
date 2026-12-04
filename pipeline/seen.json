@@ -149,6 +149,16 @@
       "slug": "fazla-mesai-w2-bildirimi",
       "summary": "ABD'li küçük işverenler ve muhasebecileri 2026 W-2'lerinde zorunlu kod TT nitelikli fazla mesai priminin bordro kaydıyla örtüşmemesi nedeniyle tutarı haftalık saatlerden elle yeniden hesaplıyor.",
       "date": "2026-12-03"
+    },
+    {
+      "slug": "canli-performans-setlist-bildirimi",
+      "summary": "Bağımsız müzisyenler konser setlistlerini her telif kuruluşunun ayrı portalına çeyreklik son tarihlerle elle girmek zorunda olduğundan bildirimi atlıyor ve canlı performans telifini kalıcı olarak kaybediyor.",
+      "date": "2026-12-04"
+    },
+    {
+      "slug": "gumruk-vergisi-iade-takibi",
+      "summary": "İptal edilen IEEPA ek gümrük vergilerini geri almak isteyen küçük ABD ithalatçıları giriş bazında aşama uygunluğu, tasfiye/itiraz tarihleri, ACH kaydı ve müşavir kayıtlarını takip edemediği için iadeyi kaçırıyor ya da düşük fiyata satıyor.",
+      "date": "2026-12-04"
     }
   ]
 }
