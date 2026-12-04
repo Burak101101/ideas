@@ -37,3 +37,12 @@ describe("storage", () => {
     expect(saveState({ setItem: () => { throw new Error("full"); } }, emptyState())).toBe(false);
   });
 });
+
+describe("storage v1 compatibility", () => {
+  it("accepts dated orders and a period choice, and older state without them", () => {
+    expect(isState({ ...emptyState(), orders: [{ country: "DE", productId: "a", quantity: 1, date: "2026-11-03" }], period: "2026" })).toBe(true);
+    expect(isState({ ...emptyState(), orders: [{ country: "DE", productId: "a", quantity: 1, date: "nope" }] })).toBe(false);
+    const { period: _p, ...old } = emptyState();
+    expect(isState(old)).toBe(true);
+  });
+});

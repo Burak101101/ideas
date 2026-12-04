@@ -7,7 +7,7 @@ Birden çok AB ülkesine doğrudan tüketiciye satan küçük e-ticaret dükkân
 ## Ne yapıyor
 1. **Where you sell:** Almanya, Fransa, İspanya, İtalya seçilir. Her ülke kartında kayıt kurumu (link), beyan sıklığı + ilgili kaynak, yetkili temsilci durumu (gerekli / isteğe bağlı / belirsiz) ve kaynak listesi. İtalya'da birden çok beyan sıklığı var (yıllık/üç aylık/aylık, önceki yılın katkı tutarına göre); kullanıcı kendi sıklığını seçer.
 2. **Products:** ürün adı, isteğe bağlı SKU, birim başına kâğıt/plastik/cam/metal gramı. Düzenleme/silme (siparişlerde kullanılıyorsa uyarıyla).
-3. **Orders CSV:** `country` (ISO kodu ya da İngilizce ad), `product` (ad ya da SKU, büyük/küçük harf duyarsız) ve isteğe bağlı `quantity` sütunu; başlıklar adından tanınır (`Ship country`, `Item`, `Qty` …). Ayraç `,` `;` sekme, tırnaklı alan, BOM desteklenir. Hatalı satırlar dosyadaki satır numarasıyla bildirilir. Yeni yükleme öncekinin yerine geçer. Tablo ülke × malzeme gram + toplam; listede seçili olmayan ülkeler "not in your list" ile işaretlenir. **Download CSV** aynı değerleri indirir. Ağırlıklar miligram tam sayısıyla toplanır (kayan nokta hatası yok).
+3. **Orders CSV:** mağaza/pazaryeri sipariş dışa aktarımı. Gerekli: teslimat ülkesi (AB ISO kodu, `EL`, ya da İngilizce/yerel ad) ve ürün (ad ya da SKU, büyük/küçük harf duyarsız). İsteğe bağlı: miktar, sipariş numarası, sipariş tarihi. Sütunlar başlıklarından puanlanarak seçilir (`Shipping Country` > `Billing Country`, `Lineitem name` > `Name`, `Discount Code` miktar sayılmaz); yüklemeden sonra **Columns used** panelinden her rol için başka sütun seçilebilir. Satır kalemli dışa aktarımlarda aynı siparişin ek satırları ülke/tarihi ilk satırdan alır. AB dışı ülkeler sayılmaz ve ayrı özetlenir. Ayraç `,` `;` sekme, tırnaklı alan, BOM desteklenir. Hatalı satırlar dosyadaki satır numarasıyla bildirilir. Yeni yükleme öncekinin yerine geçer. Dosyada okunabilir tarih (`2026-11-03…`, `2026/11/03`, `03.11.2026`) varsa tarih aralığı gösterilir ve **Reporting period** (yıl / çeyrek) ile tablo daraltılır. Tablo ülke × malzeme gram + toplam; listede seçili olmayan ülkeler "not in your list" ile işaretlenir. **Download CSV** aynı gram değerlerini + kg sütunlarını indirir. Ağırlıklar miligram tam sayısıyla toplanır (kayan nokta hatası yok).
 4. **Registrations:** seçili her ülke için kayıt numarası, kayıt tarihi, temsilci adı. Numara yoksa **missing** rozeti.
 5. **Deadlines:** seçili ülkelerin beyan tarihleri, bugünden 12 ay ileriye, tarihe göre sıralı; kalan gün, dönem, kaynak linki. Kayıt tarihinden önce biten dönemler listelenmez.
 
@@ -40,4 +40,5 @@ Yok. Ücretli API ya da gizli anahtar gerekmez.
 - Ücret hesabı, portal entegrasyonu, pazaryeri API'si yok (kapsam dışı).
 - Almanya'da ikili sistem sözleşmesinin kendi raporlama dönemleri modellenmedi (yalnızca LUCID yıl sonu raporu).
 - JSON yedek dışa/içe aktarma yok.
-- Tek sipariş dosyası tutulur; dönem (ay/yıl) bazında ayrı tablolar yok.
+- Tek sipariş dosyası tutulur; dönem filtresi yıl ve çeyrek düzeyinde (ay yok). `11/03/2026` gibi gün/ay belirsiz tarihler okunmaz.
+- Sütun eşlemesi yalnızca yükleme sırasında değiştirilebilir (ham dosya saklanmaz).

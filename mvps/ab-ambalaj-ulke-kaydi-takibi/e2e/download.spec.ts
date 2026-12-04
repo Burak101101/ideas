@@ -9,9 +9,11 @@ test("CSV download contains the same values as the on-screen table", async ({ pa
   expect(dl.suggestedFilename()).toBe("packaging-by-country-2026-12-03.csv");
   const text = await readFile((await dl.path())!, "utf8");
   const lines = text.trim().split("\n").map((l) => l.split(","));
-  expect(lines[0]).toEqual(["country", "country_name", "paper_g", "plastic_g", "glass_g", "metal_g", "total_g"]);
+  expect(lines[0].slice(0, 7)).toEqual(["country", "country_name", "paper_g", "plastic_g", "glass_g", "metal_g", "total_g"]);
   const de = lines.find((l) => l[0] === "DE")!;
   const fr = lines.find((l) => l[0] === "FR")!;
-  expect(de.slice(2)).toEqual((await rowValues(page, "Germany")).map((v) => v.replace(/,/g, "")));
-  expect(fr.slice(2)).toEqual((await rowValues(page, "France")).map((v) => v.replace(/,/g, "")));
+  expect(lines[0].slice(7)).toEqual(["paper_kg", "plastic_kg", "glass_kg", "metal_kg", "total_kg"]);
+  expect(de.slice(7)).toEqual(["0.24", "0.02", "0.3", "0", "0.56"]);
+  expect(de.slice(2, 7)).toEqual((await rowValues(page, "Germany")).map((v) => v.replace(/,/g, "")));
+  expect(fr.slice(2, 7)).toEqual((await rowValues(page, "France")).map((v) => v.replace(/,/g, "")));
 });

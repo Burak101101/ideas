@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aggregate, tableToCsv, formatGrams } from "@/lib/aggregate";
+import { aggregate, dateRange, filterByPeriod, formatGrams, periodsOf, tableToCsv } from "@/lib/aggregate";
 import type { Product } from "@/lib/types";
 
 const A: Product = { id: "a", name: "Product A", sku: "", grams: { paper: 120, plastic: 10, glass: 0, metal: 0 } };
@@ -49,5 +49,34 @@ describe("formatGrams", () => {
   it("formats with thousands separators", () => {
     expect(formatGrams(1234567.5)).toBe("1,234,567.5");
     expect(formatGrams(0)).toBe("0");
+  });
+});
+
+describe("periods", () => {
+  const lines = [
+    { country: "DE", productId: "a", quantity: 1, date: "2025-12-31" },
+    { country: "DE", productId: "a", quantity: 2, date: "2026-02-01" },
+    { country: "FR", productId: "b", quantity: 1, date: "2026-11-30" },
+    { country: "FR", productId: "b", quantity: 5 },
+  ];
+  it("lists years and quarters present in dated orders, newest first", () => {
+    expect(periodsOf(lines)).toEqual(["2026", "2026-Q4", "2026-Q1", "2025", "2025-Q4"]);
+    expect(periodsOf([{ country: "DE", productId: "a", quantity: 1 }])).toEqual([]);
+  });
+  it("filters lines by year or quarter; undated lines only in 'all'", () => {
+    expect(filterByPeriod(lines, "").length).toBe(4);
+    expect(filterByPeriod(lines, "2026").map((l) => l.quantity)).toEqual([2, 1]);
+    expect(filterByPeriod(lines, "2026-Q1").map((l) => l.quantity)).toEqual([2]);
+    expect(dateRange(lines)).toEqual({ from: "2025-12-31", to: "2026-11-30", undated: 1 });
+  });
+});
+
+describe("tableToCsv kg columns", () => {
+  it("adds per-country kg columns", () => {
+    const t = aggregate([{ country: "DE", productId: "a", quantity: 3 }], [A]);
+    expect(tableToCsv(t, { kg: true })).toBe(
+      "country,country_name,paper_g,plastic_g,glass_g,metal_g,total_g,paper_kg,plastic_kg,glass_kg,metal_kg,total_kg\n" +
+        "DE,Germany,360,30,0,0,390,0.36,0.03,0,0,0.39\nTOTAL,,360,30,0,0,390,0.36,0.03,0,0,0.39\n",
+    );
   });
 });
