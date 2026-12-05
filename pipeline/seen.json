@@ -159,6 +159,16 @@
       "slug": "gumruk-vergisi-iade-takibi",
       "summary": "İptal edilen IEEPA ek gümrük vergilerini geri almak isteyen küçük ABD ithalatçıları giriş bazında aşama uygunluğu, tasfiye/itiraz tarihleri, ACH kaydı ve müşavir kayıtlarını takip edemediği için iadeyi kaçırıyor ya da düşük fiyata satıyor.",
       "date": "2026-12-04"
+    },
+    {
+      "slug": "seyyar-gida-izin-takvimi",
+      "summary": "Birden çok şehir/ilçede çalışan food truck işletmecileri her yargı bölgesinin farklı bitiş tarihli sağlık izni, ruhsat ve denetimlerini tablolarla izliyor; kaçan yenileme aracı sezon ortasında durduruyor.",
+      "date": "2026-12-05"
+    },
+    {
+      "slug": "ormansizlasma-cografi-konum-dosyasi",
+      "summary": "Doğrudan ithalat yapan küçük kahve/kakao ithalatçıları EUDR için her partinin parsel konumlarını (GPS/poligon) üreticilerden dağınık topluyor, eşleştiriyor ve 5 yıl saklamakta zorlanıyor; mikro/küçükler için tarih 30 Haziran 2027.",
+      "date": "2026-12-05"
     }
   ]
 }
