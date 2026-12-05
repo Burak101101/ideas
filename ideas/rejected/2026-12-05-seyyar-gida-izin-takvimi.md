@@ -3,6 +3,7 @@ slug: seyyar-gida-izin-takvimi
 found: 2026-12-05
 category: productivity
 source: auto
+score: 3.17
 ---
 # Food truck'ların çok belediyeli izin takvimi
 
@@ -25,3 +26,15 @@ Not: Bazı eyaletler tekleştirmeye gidiyor — Teksas 1 Temmuz 2026'dan itibare
 - Genel belge/son tarih hatırlatma servisleri (ör. sağlık izni takibi de sunan bir hatırlatma aracı) — https://www.expirationreminder.com/pricing ($44–$399/ay) — her sektöre genel; yargı bölgesi bazlı ön koşul zinciri, denetim penceresi ve "bu hafta gideceğim lokasyon için hangi izinler geçerli?" kontrolü yok.
 - Restoran POS/iş yönetimi sağlayıcılarının rehber yazıları (ör. https://pos.toasttab.com/ko-us/blog/on-the-line/food-truck-licenses-and-permits) — yalnızca bilgi; takip aracı değil.
 - Tablo/takvim — elle; araç ve sürücü bazlı izinleri, ücretleri ve yenileme sırasını ilişkilendirmiyor.
+
+## Değerlendirme (2026-12-05)
+| Kriter | Puan | Gerekçe + kaynak |
+|---|---|---|
+| talep | 3 | TrustMRR `productivity`: 3935 toplam, 270'i ≥$2K gelir (oran %6.9) — orta sinyal (pipeline/logs/2026-12-05-trustmrr.md). Kanıtlardaki acı çoğunlukla izin *ücretleri* üzerine (ibj.com, texastribune.org); takibin kendisi için önerilen çözüm basit bir tablo (bizee.com) — yazılıma ödeme isteği kanıtı zayıf. |
+| büyüme | 2 | Eyaletler tekleştirmeye gidiyor: Teksas 1 Temmuz 2026'dan itibaren eyalet lisansı (texastribune.org), Alabama 2027'den itibaren mükerrer denetim yasağı (abc3340.com), Colorado karşılıklı tanıma (denvergov.org) — sorun alanı daralıyor. |
+| rekabet | 3 | Çoklu lokasyon izin bitişi takibi yapan ücretsiz bir iOS uygulaması var (https://apps.apple.com/us/app/permitkeep/id6759765758); genel hatırlatma servisleri $44–$399/ay (expirationreminder.com); seyyar gıda satıcıları için izin takvimi pilotu duyuruları mevcut (https://cornfordandcross.com/market-insights/permit-renewal-calendar-for-mobile-food-vendors/). Güçlü bir oyuncu yok ama giriş engeli de düşük. |
+| farklılaşma | 3 | Ön koşul zinciri (ilçe → şehir izni) ve "bu lokasyonda hangi izin geçerli" kontrolü somut fark; ancak yargı bölgesi kural verisini güncel tutmak tek kişi için sürdürülemez, kullanıcı kuralları kendisi girerse fark ücretsiz uygulamaya yaklaşıyor. |
+| dağıtım | 3 | Food truck işletmecileri dernekler ve etkinlik organizatörleri etrafında kümeleniyor; ancak bu kanalların erişilebilirliğine dair somut kaynak bulunamadı — veri yok, orta puan. |
+| yapılabilirlik | 5 | Araç/izin/yargı bölgesi CRUD'u, ön koşul bağımlılığı ve tarih hatırlatmaları tek kişi + ajanla ~10 günde, harici ücretli API olmadan yapılabilir. |
+
+**Ortalama:** 3.17 — **Karar:** kaldı
