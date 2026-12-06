@@ -3,6 +3,7 @@ slug: ucret-seffafligi-kobi-uyumu
 found: 2026-12-06
 category: productivity
 source: auto
+score: 3.00
 ---
 # AB ücret şeffaflığı: KOBİ'lerin ücret bandı ve bilgi talebi uyumu
 
@@ -27,3 +28,15 @@ AB'de 10–150 çalışanlı, ayrı ücret/İK uzmanı olmayan şirketlerin kuru
 - Genel İK yazılımları (maaş bandı modülü olanlar) — ör. https://www.bamboohr.com/pricing/ (≤25 çalışan için $250/ay'dan başlayan sabit ücret) — bant tutuyor ama direktife özgü iş kategorisi değerlemesi, ilan aralığı kontrolü ve çalışan bilgi talebine hazır yanıt raporu sunmuyor (doğrulanmadı).
 - Ücret yönetimi araçları — https://fitsmallbusiness.com/best-compensation-management-software/ (çalışan başına $2–6/ay taban aralıkları listelenmiş) — ABD odaklı; AB ülke bazlı kuralları yok.
 - Tablo + avukat/danışman görüşü — tek seferlik; çalışan bilgi taleplerinde (2 ay içinde yanıt) her seferinde elle hesap.
+
+## Değerlendirme (2026-12-06)
+| Kriter | Puan | Gerekçe + kaynak |
+|---|---|---|
+| talep | 3 | TrustMRR `productivity`: 3950 toplam, 269'u ≥$2K gelir (oran %6.8) — orta sinyal (pipeline/logs/2026-12-06-trustmrr.md). Hazırlıksızlık anketleri güçlü görünüyor (%4 hazır — thinkbusiness.ie; %78 anlamıyor — brusselstimes.com) ama hepsi sağlayıcı kaynaklı; yazılıma ödeme isteği kanıtı yok. |
+| büyüme | 4 | Direktif 7 Haziran 2026'dan beri tüm AB işverenlerine uygulanıyor; ulusal aktarım hâlâ sürüyor, ülke ülke yeni kurallar gelecek (https://www.forvismazars.com/pl/en/insights/blog/articles-opinions/pay-transparency-in-the-eu, https://bakermckenzie.com/en/insight/publications/2026/04/european-union-toolkit-launched-to-support-pay-transparency-compliance). |
+| rekabet | 3 | Kurumsal platformlar ve büyük İK paketleri (ör. https://www.workday.com/en-gb/topics/hr/eu-pay-transparency-directive.html) üst segmentte; KOBİ'ye özgü araç aramada bulunamadı. Ancak AB'nin ücretsiz araç seti mikro işletmeler için basit iş değerleme yöntemi sunuyor (bakermckenzie.com) — ücretsiz ikame mevcut. |
+| farklılaşma | 3 | Ücretsiz araç setini dijitalleştirip bilgi talebi yanıt raporu üretmek somut bir cevap; fakat değerleme rehberine uymak tek başına hukuki savunma sağlamıyor (https://chambers.com/articles/gender-neutral-job-evaluation-in-the-eu-assessment-of-the-utility-of-the-new-eu-toolkit) — değer önerisi sınırlı. |
+| dağıtım | 2 | 27 ülke, farklı diller ve farklı ulusal kurallar; İK'sı olmayan KOBİ'lere doğrudan ulaşmak zor, kanal ancak bordro/İK danışmanları üzerinden — bunun için somut kaynak bulunamadı (veri yok). |
+| yapılabilirlik | 3 | İş kategorisi değerleme, bant ve cinsiyete göre ortalama ücret raporu ~10 günde yapılabilir, ücretli API gerekmez; ancak ülkeye göre değişen kural setleri ve hassas ücret verisinin güvenliği kapsamı zorlaştırıyor. |
+
+**Ortalama:** 3.00 — **Karar:** kaldı

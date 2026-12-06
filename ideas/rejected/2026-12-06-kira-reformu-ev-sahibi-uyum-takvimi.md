@@ -3,6 +3,7 @@ slug: kira-reformu-ev-sahibi-uyum-takvimi
 found: 2026-12-06
 category: real-estate
 source: auto
+score: 3.17
 ---
 # İngiltere kira reformu: küçük ev sahiplerinin kiracılık bazlı uyum takvimi
 
@@ -26,3 +27,15 @@ source: auto
 - Ev sahibi derneği rehberleri ve tablolar — bilgi veriyor, kişiye özel tarih/hatırlatma üretmiyor.
 
 Not: Rekabet yoğun ve ucuz; farklılaşma ancak "veri tabanı kaydına hazır dosya" ve kiracılık bazlı yasal pencere hesabı gibi dar bir odakla mümkün.
+
+## Değerlendirme (2026-12-06)
+| Kriter | Puan | Gerekçe + kaynak |
+|---|---|---|
+| talep | 4 | TrustMRR `real-estate`: 206 toplam, 15'i ≥$2K gelir (oran %7.3) — orta sinyal (pipeline/logs/2026-12-06-trustmrr.md). Dosyadaki anket kanıtı güçlü (%96 uyumsuzluktan endişeli — insurancebusinessmag.com) ve mevcut araçların ücretli planları (LLCR £149/yıl, Landlord Studio £12/ay) bu kitlenin uyum aracına ödediğini gösteriyor. |
+| büyüme | 4 | Veri tabanı kaydı 15 Aralık 2026'da West Midlands'ta başlayıp 12 ayda tüm İngiltere'ye yayılacak (https://www.dlapiper.com/en/insights/publications/2026/09/residential-landlords-beware---new-private-rented-sector-database-launching-on-15-december-2026, https://www.gov.uk/government/publications/renters-rights-act-2025-implementation-roadmap/implementing-the-renters-rights-act-2025-our-roadmap-for-reforming-the-private-rented-sector); mülk başı £65/yıl kayıt ücreti (https://www.osborneclarke.com/insights/renters-rights-act-phase-2-introduces-landlord-database-and-rent-dispute-reforms-england). Yeni yükümlülük dalgaları 2028'e kadar sürüyor. |
+| rekabet | 2 | Ucuz ve çok sayıda oyuncu: LLCR, Proplio, Landlord Studio (dosyadaki kaynaklar); en büyük ev sahibi derneği kendi kayıt destek hizmetini sunuyor (https://www.nrla.org.uk/resources/renters-rights/landlord-database-register-your-rental-property-service.). Alan doymaya yakın. |
+| farklılaşma | 2 | "Kayda hazır dosya" ve kiracılık bazlı kira artışı penceresi fark yaratabilir ama LLCR zaten reform bildirim formları üretiyor; dernek hizmeti de kayıt hazırlığını kapsıyor. Somut, savunulabilir bir boşluk görülmedi. |
+| dağıtım | 3 | Ev sahibi forumları ve tarih odaklı SEO ("PRS database deadline") erişilebilir; ancak en güçlü kanal (dernek) aynı zamanda rakip. |
+| yapılabilirlik | 4 | Mülk/kiracılık CRUD'u, sabit yasal tarih kuralları, sertifika bitişleri ve hatırlatmalar tek kişi + ajanla ~10 günde, ücretli API olmadan yapılabilir. Hukuki doğruluk riski kural setinin elle güncellenmesini gerektiriyor. |
+
+**Ortalama:** 3.17 — **Karar:** kaldı
