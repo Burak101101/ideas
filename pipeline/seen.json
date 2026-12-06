@@ -169,6 +169,16 @@
       "slug": "ormansizlasma-cografi-konum-dosyasi",
       "summary": "Doğrudan ithalat yapan küçük kahve/kakao ithalatçıları EUDR için her partinin parsel konumlarını (GPS/poligon) üreticilerden dağınık topluyor, eşleştiriyor ve 5 yıl saklamakta zorlanıyor; mikro/küçükler için tarih 30 Haziran 2027.",
       "date": "2026-12-05"
+    },
+    {
+      "slug": "ucret-seffafligi-kobi-uyumu",
+      "summary": "AB'de İK departmanı olmayan küçük işverenler Ücret Şeffaflığı Direktifi'nin ilan ücret aralığı, nesnel ücret kriterleri ve çalışan ortalama ücret bilgi taleplerine yazılı bir ücret yapısı olmadan uyum sağlayamıyor.",
+      "date": "2026-12-06"
+    },
+    {
+      "slug": "kira-reformu-ev-sahibi-uyum-takvimi",
+      "summary": "İngiltere'de 1–10 mülklü bireysel ev sahipleri Renters' Rights Act'in kiracılık bazlı yükümlülüklerini, kira artışı pencerelerini ve yaklaşan özel kiralık veri tabanı kaydını sertifika süreleriyle birlikte tablolarda izliyor ve ceza riskinden endişe ediyor.",
+      "date": "2026-12-06"
     }
   ]
 }
