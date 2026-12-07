@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Setting {
+  id             Int    @id @default(1)
+  shopName       String @default("")
+  shopContact    String @default("")
+  currencySymbol String @default("$")
+  validityDays   Int    @default(30)
+}
+
+model Machine {
+  id              Int              @id @default(autoincrement())
+  name            String           @unique
+  hourlyRateCents Int
+  createdAt       DateTime         @default(now())
+  operations      QuoteOperation[]
+}
+
+model Material {
+  id             Int             @id @default(autoincrement())
+  name           String          @unique
+  unit           String          @default("kg")
+  unitPriceCents Int
+  createdAt      DateTime        @default(now())
+  lines          QuoteMaterial[]
+}
+
+model Quote {
+  id          Int              @id @default(autoincrement())
+  customer    String
+  partName    String           @default("")
+  quantity    Int
+  marginPct   Float
+  notes       String           @default("")
+  status      String           @default("draft")
+  createdAt   DateTime         @default(now())
+  completedAt DateTime?
+  operations  QuoteOperation[]
+  materials   QuoteMaterial[]
+}
+
+/// Rates and prices are copied onto the line so later rate changes don't rewrite old quotes.
+model QuoteOperation {
+  id          Int     @id @default(autoincrement())
+  quoteId     Int
+  quote       Quote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  machineId   Int
+  machine     Machine @relation(fields: [machineId], references: [id])
+  machineName String
+  description String  @default("")
+  setupHours  Float
+  cycleHours  Float
+  rateCents   Int
+  actualHours Float?
+  position    Int     @default(0)
+}
+
+model QuoteMaterial {
+  id              Int      @id @default(autoincrement())
+  quoteId         Int
+  quote           Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  materialId      Int
+  material        Material @relation(fields: [materialId], references: [id])
+  materialName    String
+  unit            String
+  qtyPerPart      Float
+  unitPriceCents  Int
+  actualCostCents Int?
+  position        Int      @default(0)
+}
