@@ -179,6 +179,21 @@
       "slug": "kira-reformu-ev-sahibi-uyum-takvimi",
       "summary": "İngiltere'de 1–10 mülklü bireysel ev sahipleri Renters' Rights Act'in kiracılık bazlı yükümlülüklerini, kira artışı pencerelerini ve yaklaşan özel kiralık veri tabanı kaydını sertifika süreleriyle birlikte tablolarda izliyor ve ceza riskinden endişe ediyor.",
       "date": "2026-12-06"
+    },
+    {
+      "slug": "kar-temizleme-hizmet-kaniti",
+      "summary": "Küçük kar temizleme yüklenicileri kayma-düşme davaları aylar/yıllar sonra geldiğinde o günkü hizmetlerini kanıtlayacak uzun süre saklanmış, düzenli kayda sahip değil.",
+      "date": "2026-12-07"
+    },
+    {
+      "slug": "tedarikci-fiyat-artisi-uyarisi",
+      "summary": "Bağımsız restoranlar toptancı faturalarındaki kalem bazlı fiyat artışlarını ve anlaşma dışı fiyatları ancak ay sonunda fark ediyor, elle takip uzun kuyruğu kaçırıyor.",
+      "date": "2026-12-07"
+    },
+    {
+      "slug": "atolye-teklif-maliyet-karsilastirma",
+      "summary": "Küçük talaşlı imalat atölyeleri teklifleri tabloyla saatlerce hazırlıyor ve gerçekleşen maliyeti teklifle karşılaştırmadığı için zarar eden teklifleri göremiyor.",
+      "date": "2026-12-07"
     }
   ]
 }
