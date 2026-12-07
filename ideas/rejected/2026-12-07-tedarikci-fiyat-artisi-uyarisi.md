@@ -3,6 +3,7 @@ slug: tedarikci-fiyat-artisi-uyarisi
 found: 2026-12-07
 category: ai
 source: auto
+score: 2.50
 ---
 # Restoran tedarikçi fatura fiyatı sinsi artış uyarısı
 
@@ -27,3 +28,15 @@ ABD'de 1–3 şubeli bağımsız restoran, pizzacı ve kafe sahipleri/şefleri; 
 - Excel/elle karşılaştırma — pahalı kalemler yakalanıyor, uzun kuyruk kaçıyor (wisk.ai).
 
 Farklılaşma fikri: yalnızca fatura fotoğrafı/PDF → kalem çıkarma → önceki fiyat ve sipariş listesiyle karşılaştırma → haftalık "şu kalemler pahalandı / şu satır anlaşılan fiyattan farklı, kredi iste" e-postası; envanter/muhasebe yok, düşük sabit fiyat.
+
+## Değerlendirme (2026-12-07)
+| Kriter | Puan | Gerekçe + kaynak |
+|---|---|---|
+| talep | 4 | TrustMRR `ai`: 4991 toplam, 485 ≥$2K gelir, oran %9.7 (sınırda güçlü; `pipeline/logs/2026-12-07-trustmrr.md`). Dosyada iki doğrulanmış kanıt (wisk.ai, nrn.com). |
+| büyüme | 3 | Gıda maliyeti baskısı süregiden bir tema (dosyadaki moneris.com, doğrulanmadı); kategoriye özgü büyüme verisi yok. |
+| rekabet | 1 | Önerilen ürünün neredeyse aynısı mevcut: KitchenIQ (bağımsız restoranlar için fatura tarama + fiyat uyarısı, $25/ay iddiası — https://www.getapp.com/all-software/a/kitcheniq/), haftalık fiyat artışı e-postası gönderen InvoiceWatch (https://www.producthunt.com/products/invoicewatch), VendorWatch (https://apps.apple.com/us/app/-/id6760472888), ayrıca WISK, Supy, MarginEdge. |
+| farklılaşma | 2 | "Yalnızca fatura → haftalık uyarı e-postası, düşük fiyat" farkı InvoiceWatch/KitchenIQ ile örtüşüyor; somut ek cevap yok. |
+| dağıtım | 3 | Restoran sahibi toplulukları ve forumlar var (https://chat.skool.com/restaurant-owner-community-6305/the-price-protector-tip-how-to-stop-suppliers-from-creeping-your-prices) ancak kalabalık pazarda ayrışma zor. |
+| yapılabilirlik | 2 | Çekirdek değer fatura fotoğrafından güvenilir kalem çıkarmaya dayanıyor; bu pratikte ücretli OCR/LLM API'si gerektiriyor; elle giriş çekirdek vaadi boşa çıkarır. |
+
+**Ortalama:** 2.50 — **Karar:** kaldı

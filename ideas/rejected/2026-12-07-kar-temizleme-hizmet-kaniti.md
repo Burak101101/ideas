@@ -3,6 +3,7 @@ slug: kar-temizleme-hizmet-kaniti
 found: 2026-12-07
 category: productivity
 source: auto
+score: 3.00
 ---
 # Kar temizleme hizmet kanıtı ve kayma-düşme savunma dosyası
 
@@ -26,3 +27,15 @@ ABD/Kanada'da ticari otopark ve kaldırım temizleyen 1–5 araçlı kar temizle
 - Kâğıt log + telefon galerisi — sonradan yazılan kayıtların güvenilirliği sorgulanıyor; fotoğraflar kaybolabiliyor.
 
 Farklılaşma fikri: uzun süreli (≥5 yıl) değiştirilemez kayıt arşivi + "olay tarihi/adres → savunma paketi" çıktısı, tam iş yönetimi olmadan düşük fiyatla.
+
+## Değerlendirme (2026-12-07)
+| Kriter | Puan | Gerekçe + kaynak |
+|---|---|---|
+| talep | 3 | TrustMRR `productivity`: oran %6.8 (orta). Sektör anketi: kar yüklenicilerinin %58'i kayma-düşme talebiyle uğraşmış (2009'da %48) (https://www.lawnandlandscape.com/news/clean-sheet, arama özeti); SIMA kayıt tutmayı vurguluyor (dosyadaki doğrulanmış kaynak). |
+| büyüme | 3 | SIMA artan dava ve sigorta maliyetlerinden söz ediyor; sigorta artışı haberleri çoğunlukla Kanada ve tarihsiz (https://www.insurancebusinessmag.com/ca/news/commercial-liability/snow-removal-contractors-face-relentless-slipandfall-exposure-expert-warns-566589.aspx). Pazar büyüme verisi yok; iş mevsimsel. |
+| rekabet | 2 | Çok sayıda kanıt uygulaması: Upper, Yeti, Mpengo Snow, Aspire, Connecteam ve diğerleri (https://www.youraspire.com/blog/best-snow-removal-tracking-apps, https://apps.apple.com/app/id466251180, https://connecteam.com/snow-removal-business-software/). |
+| farklılaşma | 3 | Uzun saklama + "olay tarihi → savunma paketi" çıktısı bir boşluk, ama bazı rakipler üst planlarda 5 yıl saklama sunuyor (dosyadaki upperinc.com karşılaştırması); fark ince. |
+| dağıtım | 3 | SIMA topluluğu ve kar forumları var ancak satın alma penceresi sezona bağlı (yorum; veri yok). |
+| yapılabilirlik | 4 | PWA ile kamera, GPS, zaman damgası ve PDF çıktısı yapılabilir; hava durumu ücretsiz kamu API'leriyle alınabilir. Değiştirilemezlik/hukuki geçerlilik iddiası ek dikkat ister. |
+
+**Ortalama:** 3.00 — **Karar:** kaldı
