@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: ready
 day: 2
 ---
 ## Son oturum (2026-12-08)
