@@ -194,6 +194,21 @@
       "slug": "atolye-teklif-maliyet-karsilastirma",
       "summary": "Küçük talaşlı imalat atölyeleri teklifleri tabloyla saatlerce hazırlıyor ve gerçekleşen maliyeti teklifle karşılaştırmadığı için zarar eden teklifleri göremiyor.",
       "date": "2026-12-07"
+    },
+    {
+      "slug": "veteriner-kontrollu-ilac-kaydi",
+      "summary": "Küçük ABD veteriner klinikleri kontrollü ilaç kullanım/imha kaydını kâğıt defterde tuttuğu için bakiye farkları ancak DEA/eyalet denetiminde cezaya dönüşerek ortaya çıkıyor.",
+      "date": "2026-12-08"
+    },
+    {
+      "slug": "evde-bakim-personel-belge-takibi",
+      "summary": "Küçük evde bakım ajansları bakıcıların TB taraması, CPR, eğitim ve sağlık raporu gibi farklı süreli belgelerini tabloda izlediği için denetimlerde düzeltme emri alıyor.",
+      "date": "2026-12-08"
+    },
+    {
+      "slug": "pansiyon-asi-kaydi-dogrulama",
+      "summary": "Küçük köpek pansiyon/kreşleri her hayvanın çoklu aşı kanıtını sahip/veterinerden kovalayıp tabloda izliyor; eksikler check-in'de ve denetimde ortaya çıkıyor.",
+      "date": "2026-12-08"
     }
   ]
 }
