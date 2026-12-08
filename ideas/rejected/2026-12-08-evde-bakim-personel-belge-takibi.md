@@ -3,6 +3,7 @@ slug: evde-bakim-personel-belge-takibi
 found: 2026-12-08
 category: health-fitness
 source: auto
+score: 3.00
 ---
 # Evde bakım ajansı bakıcı belge ve tarama takibi
 
@@ -25,3 +26,15 @@ ABD'de 10–80 bakıcılı, tıbbi olmayan kişisel bakım ajanslarının sahipl
 - Excel/Google Sheets — koşullu biçimlendirme ile hatırlatma; denetim öncesi elle dosya taraması.
 
 Farklılaşma fikri: eyalet seçimine göre hazır gereksinim şablonu, bakıcıya mobil yükleme bağlantısı, 60/30 gün uyarıları ve denetçiye verilecek tek sayfalık "personel dosyası uyum raporu"; tam platformsuz, düşük sabit ücret.
+
+## Değerlendirme (2026-12-08)
+| Kriter | Puan | Gerekçe + kaynak |
+|---|---|---|
+| talep | 3 | TrustMRR `health-fitness`: 840 toplam, 66 ≥$2K gelir, oran %7.9 (orta sinyal; `pipeline/logs/2026-12-08-trustmrr.md`). Dosyada iki doğrulanmış kamu/akreditasyon kaynağı (MN: TB önleme en sık ruhsat ihlali; CHAP top-10 eksik listesi) — sorun gerçek, ama ayrı ödeme isteği kanıtı yok. |
+| büyüme | 3 | Sektör büyüyor ama ılımlı: ABD evde bakım sağlayıcı sayısı 2025'te ~467 bin, +%3.3; pazar büyümesi %3.0 (https://www.ibisworld.com/united-states/number-of-businesses/home-care-providers/1579, arama özeti). Medicaid kesintileri risk olarak belirtiliyor (aynı kaynak). |
+| rekabet | 2 | Çok sayıda oyuncu belge/sertifika bitiş takibini zaten sunuyor: ShiftCare uyum modülü, Netchex (30/60/90 gün uyarı), Axxess, HHAeXchange Caregiver Compliance, AlayaCare, WorkBright, Teambridge, ayrıca ayrı bir 'compliance tracker' (https://netchex.com/home-health-payroll-hr-software-netchex/, https://knowledge.hhaexchange.com/texas/Content/Documentation/Admin/Admin-N-Caregiver-Compliance-P.htm, https://homecareatlas.com/for-agencies/compliance-tracker — arama özetleri). |
+| farklılaşma | 3 | Eyalet bazlı hazır gereksinim şablonu + denetçi için tek sayfa rapor somut bir fark; ancak rakipler bitiş uyarısı, mobil belge yükleme (WorkBright) ve planlamayı engelleme (Teambridge) sunuyor — fark ince (yukarıdaki kaynaklar). |
+| dağıtım | 3 | Eyalet evde bakım dernekleri ve HCAOA gibi topluluklar var (https://www.hcaoa.org/uploads/1/3/3/0/133041104/hcaoa_home_care_industry_fact_sheet.pdf); ama hedef ajanslar çoğu zaman zaten bir planlama/EVV platformuna bağlı, ayrı araç satışı zor (yorum; veri yok). |
+| yapılabilirlik | 4 | Bakıcı/belge türü/bitiş tarihi CRUD, eyalet şablonu, yükleme bağlantısı ve rapor — ücretli API gerektirmez. Eyalet kural setinin doğruluğu ek araştırma ister. |
+
+**Ortalama:** 3.00 — **Karar:** kaldı

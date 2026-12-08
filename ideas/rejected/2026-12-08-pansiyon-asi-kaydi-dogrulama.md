@@ -3,6 +3,7 @@ slug: pansiyon-asi-kaydi-dogrulama
 found: 2026-12-08
 category: productivity
 source: auto
+score: 3.17
 ---
 # Köpek pansiyonu/kreşi aşı kaydı toplama ve süre takibi
 
@@ -27,3 +28,15 @@ ABD'de tek lokasyonlu, 20–150 köpek kapasiteli bağımsız pansiyon, kreş ve
 - Kâğıt/PDF + tablo — rezervasyondan önce otomatik hatırlatma yok.
 
 Farklılaşma fikri: rezervasyon tarihine göre "bu tarihte geçerli olacak mı?" kontrolü, sahibe otomatik yükleme bağlantısı, veterinere hazır kayıt isteği e-postası, denetim için hayvan bazlı aşı raporu; mevcut rezervasyon aracının yanında hafif bir eklenti olarak.
+
+## Değerlendirme (2026-12-08)
+| Kriter | Puan | Gerekçe + kaynak |
+|---|---|---|
+| talep | 3 | TrustMRR `productivity`: 3974 toplam, 271 ≥$2K gelir, oran %6.8 (orta; `pipeline/logs/2026-12-08-trustmrr.md`). Dosyadaki tek doğrulanmış kanıt bir sağlayıcı blogu; diğerleri doğrulanmamış. |
+| büyüme | 4 | ABD evcil hayvan kreşi pazarı 2024'te ~1,7 Mr$, %8.6 YBBO (https://www.gminsights.com/industry-analysis/us-pet-daycare-market); küresel pansiyon %7 civarı (https://mordorintelligence.com/industry-reports/pet-boarding-services-market) — arama özetleri. |
+| rekabet | 2 | Doymuş: ücretsiz kademeli DoggieDashboard (5 aşıya kadar takip), VetVerifi (veteriner ağı üzerinden doğrulama, Gingr/MoeGo entegrasyonu), PocketSuite (süresi geçmiş aşıda rezervasyon engelleme), Gingr, ProPet, Paw Partner, MoeGo (https://doggiedashboard.com/frequently_asked_questions, https://vetverifi.squarespace.com/boarding-daycare, https://pocketsuite.io/post/flagging-expired-vaccination-records-before-check-in/ — arama özetleri). |
+| farklılaşma | 2 | Önerilen farklar (rezervasyon tarihine göre geçerlilik, sahibe yükleme bağlantısı, veterinere istek) mevcut ürünlerde büyük ölçüde var: rezervasyon engelleme (PocketSuite), veteriner doğrulaması (VetVerifi), ücretsiz takip (DoggieDashboard). |
+| dağıtım | 3 | Pansiyon/kreş toplulukları ve 'dog daycare software' SEO aramaları var, ancak işletmeler rezervasyon yazılımına bağlı; eklenti olarak entegrasyonsuz ulaşım zor (yorum; veri yok). |
+| yapılabilirlik | 5 | Hayvan/aşı/bitiş tarihi CRUD, yükleme bağlantısı, tarih kontrolü ve rapor — saf web uygulaması, ücretli API yok. |
+
+**Ortalama:** 3.17 — **Karar:** kaldı
