@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { db, getSettings, quoteNumber } from "@/lib/db";
 import { QuoteForm } from "../../quote-form";
+import { editBlockReason } from "@/lib/rules";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,7 @@ export default async function EditQuote({ params }: { params: Promise<{ id: stri
     include: { operations: { orderBy: { position: "asc" } }, materials: { orderBy: { position: "asc" } } },
   });
   if (!quote) notFound();
-  if (quote.status === "won" || quote.status === "lost") redirect(`/quotes/${id}`);
+  if (editBlockReason(quote)) redirect(`/quotes/${id}`);
   const [machines, materials, s] = await Promise.all([
     db.machine.findMany({ orderBy: { name: "asc" } }),
     db.material.findMany({ orderBy: { name: "asc" } }),
@@ -21,7 +22,7 @@ export default async function EditQuote({ params }: { params: Promise<{ id: stri
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold tracking-tight">Edit {quoteNumber(id)}</h1>
-      <p className="text-sm text-stone-600">Saving re-prices every line with today’s machine rates and material prices.</p>
+      <p className="text-sm text-stone-600">Saving re-prices every line with today’s machine rates and material prices and sets today as the quote date.</p>
       <QuoteForm
         id={id}
         machines={machines}
@@ -29,6 +30,7 @@ export default async function EditQuote({ params }: { params: Promise<{ id: stri
         symbol={s.currencySymbol}
         initial={{
           customer: quote.customer,
+          customerContact: quote.customerContact,
           partName: quote.partName,
           quantity: String(quote.quantity),
           marginPct: String(quote.marginPct),

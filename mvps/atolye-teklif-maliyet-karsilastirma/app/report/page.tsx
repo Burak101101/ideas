@@ -2,6 +2,7 @@ import Link from "next/link";
 import { db, getSettings, quoteNumber } from "@/lib/db";
 import { buildReport } from "@/lib/report";
 import { totalsOf } from "@/lib/view";
+import { isCompleteJob } from "@/lib/rules";
 import { hours, money, pct } from "@/lib/format";
 import { card, td, th } from "@/app/ui";
 
@@ -14,7 +15,7 @@ function verdict(v: number | null) {
 }
 
 export default async function ReportPage() {
-  const [done, s] = await Promise.all([
+  const [flagged, s] = await Promise.all([
     db.quote.findMany({
       where: { status: "won", completedAt: { not: null } },
       orderBy: { completedAt: "desc" },
@@ -22,6 +23,8 @@ export default async function ReportPage() {
     }),
     getSettings(),
   ]);
+  // Only jobs with every actual filled in; a missing value must never be read as 0 hours.
+  const done = flagged.filter(isCompleteJob);
   const sym = s.currencySymbol;
   const r = buildReport(
     done.map((q) => ({

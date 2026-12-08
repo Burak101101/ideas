@@ -13,12 +13,15 @@ export function parseMoneyCents(input: string | null | undefined): number | null
   return n === null ? null : Math.round(n * 100);
 }
 
+export const LIMITS = { customer: 120, partName: 120, customerContact: 300, notes: 2000, description: 80 } as const;
+
 export type RawQuote = {
   customer: string;
   partName: string;
   quantity: string;
   marginPct: string;
   notes: string;
+  customerContact?: string;
   operations: { machineId: string; description: string; setupHours: string; cycleHours: string }[];
   materials: { materialId: string; qtyPerPart: string }[];
 };
@@ -29,6 +32,7 @@ export type QuoteInput = {
   quantity: number;
   marginPct: number;
   notes: string;
+  customerContact: string;
   operations: { machineId: number; description: string; setupHours: number; cycleHours: number }[];
   materials: { materialId: number; qtyPerPart: number }[];
 };
@@ -37,6 +41,13 @@ export function parseQuoteInput(raw: RawQuote): { ok: true; value: QuoteInput } 
   const errors: string[] = [];
   const customer = (raw.customer ?? "").trim();
   if (!customer) errors.push("Customer is required.");
+  const partName = (raw.partName ?? "").trim();
+  const notes = (raw.notes ?? "").trim();
+  const customerContact = (raw.customerContact ?? "").trim();
+  if (customer.length > LIMITS.customer) errors.push(`Customer is too long (max ${LIMITS.customer} characters).`);
+  if (partName.length > LIMITS.partName) errors.push(`Part / drawing no. is too long (max ${LIMITS.partName} characters).`);
+  if (customerContact.length > LIMITS.customerContact) errors.push(`Customer address / contact is too long (max ${LIMITS.customerContact} characters).`);
+  if (notes.length > LIMITS.notes) errors.push(`Notes are too long (max ${LIMITS.notes} characters).`);
   const qty = parseDecimal(raw.quantity);
   if (qty === null || !Number.isInteger(qty) || qty < 1) errors.push("Quantity must be a whole number of at least 1.");
   const margin = parseDecimal(raw.marginPct);
@@ -49,19 +60,26 @@ export function parseQuoteInput(raw: RawQuote): { ok: true; value: QuoteInput } 
     if (!Number.isInteger(machineId) || machineId < 1) errors.push(`Operation ${i + 1}: choose a machine.`);
     if (setup === null) errors.push(`Operation ${i + 1}: setup hours must be a number ≥ 0.`);
     if (cycle === null) errors.push(`Operation ${i + 1}: hours per part must be a number ≥ 0.`);
-    return { machineId, description: (o.description ?? "").trim(), setupHours: setup ?? 0, cycleHours: cycle ?? 0 };
+    if (setup !== null && cycle !== null && setup + cycle <= 0) errors.push(`Operation ${i + 1}: enter setup hours or hours per part.`);
+    const description = (o.description ?? "").trim();
+    if (description.length > LIMITS.description) errors.push(`Operation ${i + 1}: description is too long (max ${LIMITS.description} characters).`);
+    return { machineId, description, setupHours: setup ?? 0, cycleHours: cycle ?? 0 };
   });
-  const mats = (raw.materials ?? []).filter((m) => String(m.qtyPerPart ?? "").trim() !== "").map((m, i) => {
+  const blankMat = (m: RawQuote["materials"][number]) => !m.materialId && String(m.qtyPerPart ?? "").trim() === "";
+  const mats = (raw.materials ?? []).filter((m) => !blankMat(m)).map((m, i) => {
     const materialId = Number(m.materialId);
-    const q = parseDecimal(m.qtyPerPart);
+    const rawQty = String(m.qtyPerPart ?? "").trim();
+    const q = parseDecimal(rawQty);
     if (!Number.isInteger(materialId) || materialId < 1) errors.push(`Material ${i + 1}: choose a material.`);
-    if (q === null) errors.push(`Material ${i + 1}: amount per part must be a number ≥ 0.`);
+    if (rawQty === "") errors.push(`Material ${i + 1}: enter the amount per part.`);
+    else if (q === null) errors.push(`Material ${i + 1}: amount per part must be a number ≥ 0.`);
+    else if (q <= 0) errors.push(`Material ${i + 1}: amount per part must be greater than 0.`);
     return { materialId, qtyPerPart: q ?? 0 };
   });
   if (ops.length + mats.length === 0) errors.push("Add at least one operation or material line.");
   if (errors.length) return { ok: false, errors };
   return {
     ok: true,
-    value: { customer, partName: (raw.partName ?? "").trim(), quantity: qty!, marginPct: margin!, notes: (raw.notes ?? "").trim(), operations: ops, materials: mats },
+    value: { customer, partName, quantity: qty!, marginPct: margin!, notes, customerContact, operations: ops, materials: mats },
   };
 }

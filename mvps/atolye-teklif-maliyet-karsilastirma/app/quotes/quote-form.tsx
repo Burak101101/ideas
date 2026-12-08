@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { saveQuote } from "@/app/actions";
 import { opHours, quoteTotals } from "@/lib/calc";
-import { parseDecimal, type RawQuote } from "@/lib/parse";
+import { LIMITS, parseDecimal, type RawQuote } from "@/lib/parse";
 import { money, hours, num } from "@/lib/format";
 import { btn, btnGhost, card, input, label } from "@/app/ui";
 
@@ -55,11 +55,15 @@ export function QuoteForm({ id, initial, machines, materials, symbol }: { id: nu
       <section className={`${card} grid gap-3 sm:grid-cols-2`}>
         <label className={label}>
           Customer
-          <input value={q.customer} onChange={(e) => set({ customer: e.target.value })} className={input} required />
+          <input value={q.customer} onChange={(e) => set({ customer: e.target.value })} maxLength={LIMITS.customer} className={input} required />
         </label>
         <label className={label}>
           Part / drawing no.
-          <input value={q.partName} onChange={(e) => set({ partName: e.target.value })} className={input} />
+          <input value={q.partName} onChange={(e) => set({ partName: e.target.value })} maxLength={LIMITS.partName} className={input} />
+        </label>
+        <label className={`${label} sm:col-span-2`}>
+          Customer address / contact (shown on the printed quote)
+          <textarea value={q.customerContact ?? ""} onChange={(e) => set({ customerContact: e.target.value })} maxLength={LIMITS.customerContact} rows={2} placeholder="Attn: buyer name, street, city" className={input} />
         </label>
         <label className={label}>
           Quantity (parts)
@@ -93,7 +97,7 @@ export function QuoteForm({ id, initial, machines, materials, symbol }: { id: nu
                 </label>
                 <label className={label}>
                   Operation
-                  <input value={o.description} onChange={(e) => setOp(i, { description: e.target.value })} aria-label={`Operation ${i + 1}`} placeholder="e.g. Op 10 mill" className={`${input} w-40`} />
+                  <input value={o.description} onChange={(e) => setOp(i, { description: e.target.value })} aria-label={`Operation ${i + 1}`} maxLength={LIMITS.description} placeholder="e.g. Op 10 mill" className={`${input} w-40`} />
                 </label>
                 <label className={label}>
                   Setup h
@@ -163,13 +167,18 @@ export function QuoteForm({ id, initial, machines, materials, symbol }: { id: nu
       <section className={card}>
         <label className={label}>
           Notes for the customer (lead time, finish, terms)
-          <textarea value={q.notes} onChange={(e) => set({ notes: e.target.value })} rows={2} className={input} />
+          <textarea value={q.notes} onChange={(e) => set({ notes: e.target.value })} maxLength={LIMITS.notes} rows={2} className={input} />
         </label>
       </section>
 
-      <section className={`${card} sticky bottom-0 border-amber-200 bg-amber-50/95`} aria-label="Totals">
+      <section className={`${card} sticky bottom-0 border-amber-200 bg-amber-50/95 max-sm:py-2`} aria-label="Totals">
+        {t && (
+          <p className="text-sm sm:hidden" data-testid="totals-compact">
+            Price <span className="font-semibold">{money(t.priceCents, symbol)}</span> · per part {money(t.perPartCents, symbol)} · cost {money(t.costCents, symbol)}
+          </p>
+        )}
         {t ? (
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
+          <dl className="hidden grid-cols-2 sm:grid gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
             <dt className="text-stone-600">Machine cost</dt>
             <dd data-testid="machine-cost" className="font-medium">{money(t.machineCents, symbol)}</dd>
             <dt className="text-stone-600">Material cost</dt>
@@ -193,7 +202,7 @@ export function QuoteForm({ id, initial, machines, materials, symbol }: { id: nu
             ))}
           </ul>
         )}
-        <div className="mt-3 flex gap-2">
+        <div className="mt-3 flex gap-2 max-sm:mt-2">
           <button className={btn} disabled={pending}>
             {pending ? "Saving…" : "Save quote"}
           </button>

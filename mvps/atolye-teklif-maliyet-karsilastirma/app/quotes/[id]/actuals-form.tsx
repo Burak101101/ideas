@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ActionForm } from "@/app/components/action-form";
 import { saveActuals } from "@/app/actions";
 import { parseDecimal, parseMoneyCents } from "@/lib/parse";
@@ -20,6 +20,13 @@ function Variance({ v }: { v: number | null }) {
 export function ActualsForm({ quoteId, ops, mats, symbol }: { quoteId: number; ops: Op[]; mats: Mat[]; symbol: string }) {
   const [opVals, setOpVals] = useState(() => Object.fromEntries(ops.map((o) => [o.id, o.actual])));
   const [matVals, setMatVals] = useState(() => Object.fromEntries(mats.map((m) => [m.id, m.actual])));
+  // When the stored actuals change on the server (saved or cleared), show what is stored.
+  const stored = [...ops.map((o) => o.actual), ...mats.map((m) => m.actual)].join("|");
+  useEffect(() => {
+    setOpVals(Object.fromEntries(ops.map((o) => [o.id, o.actual])));
+    setMatVals(Object.fromEntries(mats.map((m) => [m.id, m.actual])));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stored]);
   return (
     <ActionForm action={saveActuals} label="Actuals" className="space-y-3">
       {(_v, pending) => (

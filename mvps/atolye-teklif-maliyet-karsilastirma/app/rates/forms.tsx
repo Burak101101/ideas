@@ -33,7 +33,7 @@ export function Machines({ machines, symbol }: { machines: Machine[]; symbol: st
       ) : (
         <ul className="mt-4 divide-y divide-stone-100" aria-label="Machines">
           {machines.map((m) => (
-            <li key={m.id} className="py-2">
+            <li key={m.id} className="flex flex-wrap items-end gap-x-2 gap-y-1 py-2">
               <ActionForm action={updateMachine} label={`Edit ${m.name}`} className="flex flex-wrap items-end gap-2">
                 {(v) => (
                   <>
@@ -54,7 +54,7 @@ export function Machines({ machines, symbol }: { machines: Machine[]; symbol: st
                   </>
                 )}
               </ActionForm>
-              <ActionForm action={deleteMachine} label={`Delete ${m.name}`} className="mt-1 flex flex-wrap items-center gap-2">
+              <ActionForm action={deleteMachine} label={`Delete ${m.name}`} className="flex flex-wrap items-center gap-2 pb-1">
                 {() => (
                   <>
                     <input type="hidden" name="id" value={m.id} />
@@ -103,7 +103,7 @@ export function Materials({ materials, symbol }: { materials: Material[]; symbol
       ) : (
         <ul className="mt-4 divide-y divide-stone-100" aria-label="Materials">
           {materials.map((m) => (
-            <li key={m.id} className="py-2">
+            <li key={m.id} className="flex flex-wrap items-end gap-x-2 gap-y-1 py-2">
               <ActionForm action={updateMaterial} label={`Edit ${m.name}`} className="flex flex-wrap items-end gap-2">
                 {(v) => (
                   <>
@@ -119,7 +119,7 @@ export function Materials({ materials, symbol }: { materials: Material[]; symbol
                   </>
                 )}
               </ActionForm>
-              <ActionForm action={deleteMaterial} label={`Delete ${m.name}`} className="mt-1 flex flex-wrap items-center gap-2">
+              <ActionForm action={deleteMaterial} label={`Delete ${m.name}`} className="flex flex-wrap items-center gap-2 pb-1">
                 {() => (
                   <>
                     <input type="hidden" name="id" value={m.id} />

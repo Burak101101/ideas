@@ -20,6 +20,7 @@ export default async function NewQuote() {
         symbol={s.currencySymbol}
         initial={{
           customer: "",
+          customerContact: "",
           partName: "",
           quantity: "1",
           marginPct: "20",

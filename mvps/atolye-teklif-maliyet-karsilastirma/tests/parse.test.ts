@@ -67,12 +67,46 @@ describe("parseQuoteInput", () => {
     const r = parseQuoteInput({
       ...base,
       operations: [...base.operations, { machineId: "", description: "", setupHours: "", cycleHours: "" }],
-      materials: [{ materialId: "2", qtyPerPart: " " }],
+      materials: [{ materialId: "", qtyPerPart: " " }],
     });
     expect(r.ok).toBe(true);
     if (r.ok) {
       expect(r.value.operations).toHaveLength(1);
       expect(r.value.materials).toHaveLength(0);
     }
+  });
+  it("rejects an operation with a machine but no time (Ö1)", () => {
+    const r = parseQuoteInput({ ...base, operations: [{ machineId: "1", description: "", setupHours: "", cycleHours: "" }] });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors).toContain("Operation 1: enter setup hours or hours per part.");
+    const z = parseQuoteInput({ ...base, operations: [{ machineId: "1", description: "", setupHours: "0", cycleHours: "0" }] });
+    expect(z.ok).toBe(false);
+  });
+  it("still accepts setup-only or cycle-only operations", () => {
+    expect(parseQuoteInput({ ...base, operations: [{ machineId: "1", description: "", setupHours: "2", cycleHours: "" }] }).ok).toBe(true);
+    expect(parseQuoteInput({ ...base, operations: [{ machineId: "1", description: "", setupHours: "", cycleHours: "0.1" }] }).ok).toBe(true);
+  });
+  it("rejects a chosen material with an empty or zero amount instead of dropping it (Ö1)", () => {
+    const r = parseQuoteInput({ ...base, materials: [{ materialId: "2", qtyPerPart: "" }] });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors).toContain("Material 1: enter the amount per part.");
+    const z = parseQuoteInput({ ...base, materials: [{ materialId: "2", qtyPerPart: "0" }] });
+    expect(z.ok).toBe(false);
+    if (!z.ok) expect(z.errors).toContain("Material 1: amount per part must be greater than 0.");
+  });
+  it("limits text lengths (Y4)", () => {
+    const r = parseQuoteInput({ ...base, customer: "x".repeat(121), partName: "p".repeat(121), notes: "n".repeat(2001), customerContact: "c".repeat(301) });
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.errors).toContain("Customer is too long (max 120 characters).");
+      expect(r.errors).toContain("Part / drawing no. is too long (max 120 characters).");
+      expect(r.errors).toContain("Notes are too long (max 2000 characters).");
+      expect(r.errors).toContain("Customer address / contact is too long (max 300 characters).");
+    }
+  });
+  it("keeps the customer address / contact (Y2)", () => {
+    const r = parseQuoteInput({ ...base, customerContact: "  Attn: J. Doe\n12 Mill Rd  " });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.value.customerContact).toBe("Attn: J. Doe\n12 Mill Rd");
   });
 });

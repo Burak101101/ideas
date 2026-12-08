@@ -4,19 +4,14 @@ import { db, getSettings, quoteNumber } from "@/lib/db";
 import { opHours, matCostCents, variancePct, opCostCents } from "@/lib/calc";
 import { totalsOf, actualsOf } from "@/lib/view";
 import { date, hours, money, num, pct } from "@/lib/format";
-import { setStatus, deleteQuote } from "@/app/actions";
+import { setStatus, deleteQuote, clearActuals } from "@/app/actions";
+import { editBlockReason, transitionsFor } from "@/lib/rules";
 import { btn, btnDanger, btnGhost, card, statusStyle, td, th } from "@/app/ui";
 import { ActualsForm } from "./actuals-form";
 import { ConfirmSubmit } from "@/app/components/client-buttons";
 
 export const dynamic = "force-dynamic";
 
-const transitions: Record<string, { to: string; label: string }[]> = {
-  draft: [{ to: "sent", label: "Mark sent" }, { to: "won", label: "Mark won" }, { to: "lost", label: "Mark lost" }],
-  sent: [{ to: "won", label: "Mark won" }, { to: "lost", label: "Mark lost" }, { to: "draft", label: "Back to draft" }],
-  won: [{ to: "lost", label: "Mark lost" }, { to: "sent", label: "Back to sent" }],
-  lost: [{ to: "won", label: "Mark won" }, { to: "sent", label: "Back to sent" }],
-};
 
 export default async function QuotePage({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
@@ -31,7 +26,8 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
   const t = totalsOf(q);
   const a = actualsOf(q);
   const hasActuals = q.operations.some((o) => o.actualHours !== null) || q.materials.some((m) => m.actualCostCents !== null);
-  const editable = q.status === "draft" || q.status === "sent";
+  const editable = editBlockReason(q) === null;
+  const moves = transitionsFor(q.status, hasActuals);
 
   return (
     <div className="space-y-5">
@@ -59,13 +55,26 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
 
       <section className={`${card} flex flex-wrap items-center gap-2`} aria-label="Status">
         <span className="mr-2 text-sm text-stone-600">Outcome:</span>
-        {transitions[q.status].map((tr) => (
+        {moves.map((tr) => (
           <form key={tr.to} action={setStatus}>
             <input type="hidden" name="id" value={q.id} />
             <input type="hidden" name="status" value={tr.to} />
             <button className={tr.to === "won" ? btn : btnGhost}>{tr.label}</button>
           </form>
         ))}
+        {moves.length === 0 && (
+          <>
+            <span className="text-sm text-stone-600" data-testid="outcome-locked">
+              Actual hours are recorded, so this job stays won. To change the outcome or edit the quote, clear the actuals first.
+            </span>
+            <form action={clearActuals}>
+              <input type="hidden" name="id" value={q.id} />
+              <ConfirmSubmit className={btnGhost} message="Clear every actual hour and cost on this job? They can’t be recovered.">
+                Clear actuals
+              </ConfirmSubmit>
+            </form>
+          </>
+        )}
       </section>
 
       <section className={card} aria-labelledby="est-h">

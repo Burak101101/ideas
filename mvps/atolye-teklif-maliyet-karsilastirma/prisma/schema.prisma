@@ -33,17 +33,20 @@ model Material {
 }
 
 model Quote {
-  id          Int              @id @default(autoincrement())
-  customer    String
-  partName    String           @default("")
-  quantity    Int
-  marginPct   Float
-  notes       String           @default("")
-  status      String           @default("draft")
-  createdAt   DateTime         @default(now())
-  completedAt DateTime?
-  operations  QuoteOperation[]
-  materials   QuoteMaterial[]
+  id              Int              @id @default(autoincrement())
+  customer        String
+  customerContact String           @default("")
+  partName        String           @default("")
+  quantity        Int
+  marginPct       Float
+  notes           String           @default("")
+  status          String           @default("draft")
+  createdAt       DateTime         @default(now())
+  /// Date printed on the quote; reset whenever the quote is re-priced.
+  quotedAt        DateTime         @default(now())
+  completedAt     DateTime?
+  operations      QuoteOperation[]
+  materials       QuoteMaterial[]
 }
 
 /// Rates and prices are copied onto the line so later rate changes don't rewrite old quotes.

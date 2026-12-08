@@ -18,7 +18,7 @@ export default async function PrintQuote({ params }: { params: Promise<{ id: str
   if (!q) notFound();
   const s = await getSettings();
   const t = totalsOf(q);
-  const valid = new Date(q.createdAt.getTime() + s.validityDays * 86400000);
+  const valid = new Date(q.quotedAt.getTime() + s.validityDays * 86400000);
 
   return (
     <div>
@@ -38,13 +38,14 @@ export default async function PrintQuote({ params }: { params: Promise<{ id: str
           <div className="text-right">
             <h1 className="text-2xl font-semibold tracking-tight">Quotation</h1>
             <p className="text-sm text-stone-600">{quoteNumber(q.id)}</p>
-            <p className="text-sm text-stone-600">Date: {date(q.createdAt)}</p>
+            <p className="text-sm text-stone-600">Date: {date(q.quotedAt)}</p>
             <p className="text-sm text-stone-600">Valid until: {date(valid)}</p>
           </div>
         </header>
         <section className="mt-4 text-sm">
           <p className="text-xs uppercase tracking-wide text-stone-500">Prepared for</p>
           <p className="text-base font-medium" data-testid="print-customer">{q.customer}</p>
+          {q.customerContact && <p className="whitespace-pre-wrap text-stone-700" data-testid="print-customer-contact">{q.customerContact}</p>}
         </section>
         <table className="mt-6 w-full text-sm">
           <thead>

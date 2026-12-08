@@ -6,6 +6,8 @@ import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { parseDecimal, parseMoneyCents, parseQuoteInput, type RawQuote } from "@/lib/parse";
 import { STATUSES } from "@/lib/report";
+import { quoteTotals } from "@/lib/calc";
+import { editBlockReason, hasActuals } from "@/lib/rules";
 
 export type FormState = { error?: string; ok?: string; values?: Record<string, string>; n?: number };
 
@@ -141,10 +143,10 @@ export async function saveQuote(id: number | null, raw: RawQuote): Promise<{ err
   if (!parsed.ok) return { errors: parsed.errors };
   const q = parsed.value;
   if (id !== null) {
-    const existing = await db.quote.findUnique({ where: { id } });
+    const existing = await db.quote.findUnique({ where: { id }, include: { operations: true, materials: true } });
     if (!existing) return { errors: ["Quote not found."] };
-    if (existing.status === "won" || existing.status === "lost")
-      return { errors: ["Won or lost quotes can’t be edited. Move it back to draft first."] };
+    const blocked = editBlockReason(existing);
+    if (blocked) return { errors: [blocked] };
   }
   const machines = await db.machine.findMany({ where: { id: { in: q.operations.map((o) => o.machineId) } } });
   const materials = await db.material.findMany({ where: { id: { in: q.materials.map((m) => m.materialId) } } });
@@ -160,7 +162,9 @@ export async function saveQuote(id: number | null, raw: RawQuote): Promise<{ err
     return { materialId: l.materialId, materialName: m?.name ?? "", unit: m?.unit ?? "", qtyPerPart: l.qtyPerPart, unitPriceCents: m?.unitPriceCents ?? 0, position: i };
   });
   if (errors.length) return { errors };
-  const head = { customer: q.customer, partName: q.partName, quantity: q.quantity, marginPct: q.marginPct, notes: q.notes };
+  if (quoteTotals({ quantity: q.quantity, marginPct: q.marginPct, operations: ops, materials: mats }).priceCents <= 0)
+    return { errors: ["The quoted price is 0. Check the hours, amounts and the rates on the Rates page."] };
+  const head = { customer: q.customer, customerContact: q.customerContact, partName: q.partName, quantity: q.quantity, marginPct: q.marginPct, notes: q.notes, quotedAt: new Date() };
   let quoteId: number;
   if (id === null) {
     const created = await db.quote.create({ data: { ...head, operations: { create: ops }, materials: { create: mats } } });
@@ -181,7 +185,21 @@ export async function setStatus(fd: FormData) {
   const id = Number(fd.get("id"));
   const status = String(fd.get("status"));
   if (!STATUSES.includes(status as never)) return;
-  await db.quote.update({ where: { id }, data: { status } });
+  const q = await db.quote.findUnique({ where: { id }, include: { operations: true, materials: true } });
+  if (!q || q.status === status) return;
+  // Leaving "won" with real hours recorded would let the quote be edited and the actuals lost (review K1).
+  if (q.status === "won" && hasActuals(q)) return;
+  await db.quote.update({ where: { id }, data: { status, ...(status === "won" ? {} : { completedAt: null }) } });
+  revalidatePath("/", "layout");
+}
+
+export async function clearActuals(fd: FormData) {
+  const id = Number(fd.get("id"));
+  await db.$transaction([
+    db.quoteOperation.updateMany({ where: { quoteId: id }, data: { actualHours: null } }),
+    db.quoteMaterial.updateMany({ where: { quoteId: id }, data: { actualCostCents: null } }),
+    db.quote.update({ where: { id }, data: { completedAt: null } }),
+  ]);
   revalidatePath("/", "layout");
 }
 
