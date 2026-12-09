@@ -209,6 +209,21 @@
       "slug": "pansiyon-asi-kaydi-dogrulama",
       "summary": "Küçük köpek pansiyon/kreşleri her hayvanın çoklu aşı kanıtını sahip/veterinerden kovalayıp tabloda izliyor; eksikler check-in'de ve denetimde ortaya çıkıyor.",
       "date": "2026-12-08"
+    },
+    {
+      "slug": "cbam-esik-tonaj-takibi",
+      "summary": "AB'ye az miktarda çelik/alüminyum ithal eden küçük şirketler CBAM'in yıllık kümülatif 50 ton muafiyet eşiğini farklı müşavirlerin beyannamelerinden elle topluyor; geç fark edilen aşım tüm yılı kapsama sokuyor.",
+      "date": "2026-12-09"
+    },
+    {
+      "slug": "vasi-yillik-hesap-raporu",
+      "summary": "ABD'de bir yakınına vasi/kayyum atanan aile üyeleri mahkemenin istediği yıllık hesap raporunu banka dökümü ve fişlerden elle hazırlıyor; eksik çizelge/belge ve gecikme ceza ve ihtara yol açıyor.",
+      "date": "2026-12-09"
+    },
+    {
+      "slug": "cicekci-aktarma-siparis-mutabakati",
+      "summary": "Bağımsız çiçekçiler birden çok aktarma ağının aylık takas ekstresini sipariş kayıtlarıyla elle eşleştiremediği için eksik alacakları ve aktarma siparişlerinin gerçek kârlılığını göremiyor.",
+      "date": "2026-12-09"
     }
   ]
 }
