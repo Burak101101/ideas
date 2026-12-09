@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+body {
+  background: #f7f6f3;
+  color: #1c1917;
+}
+
+@media print {
+  body {
+    background: white;
+  }
+}

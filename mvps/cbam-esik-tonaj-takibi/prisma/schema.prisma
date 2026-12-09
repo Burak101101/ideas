@@ -1,0 +1,43 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// One goods line from a customs declaration (CSV import or manual entry).
+model Entry {
+  id            Int      @id @default(autoincrement())
+  year          Int
+  date          String   // YYYY-MM-DD
+  declarationNo String   @default("")
+  cnCode        String   // digits only, 4–10
+  massG         Int      // net mass in grams (exact sums)
+  broker        String   @default("")
+  source        String   @default("manual") // "manual" or CSV file name
+  importId      Int?
+  import        Import?  @relation(fields: [importId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+
+  @@index([year])
+}
+
+model Import {
+  id        Int      @id @default(autoincrement())
+  year      Int
+  fileName  String
+  rowCount  Int
+  createdAt DateTime @default(now())
+  entries   Entry[]
+}
+
+model ChecklistItem {
+  year   Int
+  key    String
+  done   Boolean   @default(false)
+  doneAt DateTime?
+
+  @@id([year, key])
+}
