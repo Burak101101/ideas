@@ -3,6 +3,7 @@ slug: vasi-yillik-hesap-raporu
 found: 2026-12-09
 category: legal
 source: auto
+score: 3.17
 ---
 # Aile vasilerinin mahkemeye yıllık hesap raporu
 
@@ -27,3 +28,15 @@ Tek bir yakını (ebeveyn, engelli çocuk/kardeş) için atanmış, muhasebe bil
 - Bazı eyaletlerin e-dosyalama portalları (ör. Minnesota) — yalnızca dosyalama; hazırlığa yardım etmiyor (arama özeti).
 
 Çözüm fikri (kendi tasarımımız): banka dökümü CSV içe aktarma → harcamaları mahkeme kategorilerine eşleme → her işlem için fiş/belge yükleme ve eksik belge listesi → seçilen eyaletin çizelge yapısına göre rapor taslağı + açılış/kapanış bakiyesi tutarlılık kontrolü → atama yıldönümüne göre son tarih hatırlatma.
+
+## Değerlendirme (2026-12-09)
+| Kriter | Puan | Gerekçe + kaynak |
+|---|---|---|
+| talep | 4 | TrustMRR `legal`: 105 toplam, 11 ≥$2K gelir, oran %10.5 — güçlü oran, küçük sayı (`pipeline/logs/2026-12-09-trustmrr.md`). Dosyada 2 doğrulanmış resmî kaynak (Utah $5.000 ceza, Florida yaygın hatalar). |
+| büyüme | 3 | ~1,3 milyon yetişkin vesayet davası tahmini, ancak güvenilir ulusal sayı ve büyüme verisi yok (https://nij.ojp.gov/library/publications/scan-guardianship-abuse-and-fraud-data-landscape). |
+| rekabet | 3 | Vaka başına $10/ay yazılım (guardianpad.com) ve eyalet mahkemelerinin ücretsiz araçları: Teksas çevrimiçi yıllık rapor sihirbazı (https://guardianship.txcourts.gov/Home/Help), Minnesota MyMNGuardian (https://mncourts.gov/mmg), Indiana banka bağlantılı muhasebe programı (https://www.22ndcircuitil.gov/?p=2176), Alaska ücretsiz gelir-gider yazılımı (https://courts.alaska.gov/shc/guardian-conservator/). |
+| farklılaşma | 3 | Eksik belge kontrolü ve açılış/kapanış tutarlılığı somut; fakat her eyaletin çizelge formatı farklı, büyük eyaletlerde resmî ücretsiz araçlar zaten adım adım rehberlik ediyor. |
+| dağıtım | 2 | Aile vasileri dağınık, tek seferlik/ düşük ömür boyu değerli kullanıcılar; ulaşım yaşlılar hukuku büroları ve eyalet-bazlı uzun kuyruk SEO'ya bağlı (yorum, veri yok). |
+| yapılabilirlik | 4 | CSV içe aktarma, kategori eşleme, belge yükleme ve tek eyalet (ör. Florida) çizelge çıktısı ücretli API gerektirmez. |
+
+**Ortalama:** 3.17 — **Karar:** kaldı

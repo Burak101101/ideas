@@ -3,6 +3,7 @@ slug: cicekci-aktarma-siparis-mutabakati
 found: 2026-12-09
 category: fintech
 source: auto
+score: 3.00
 ---
 # Çiçekçilerin aktarma ağı ekstresi ve sipariş kârlılığı mutabakatı
 
@@ -26,3 +27,15 @@ ABD/Kanada'da 1–3 şubeli, en az iki aktarma ağına üye, ayda onlarca–yüz
 - Tablolar/muhasebe programı — ekstre satırlarının elle eşleştirilmesi.
 
 Çözüm fikri (kendi tasarımımız): ağ ekstrelerini (PDF/CSV) ve dükkânın sipariş dökümünü içe al → sipariş numarası/tarih/tutar ile otomatik eşleştir → eşleşmeyen dolum alacakları ve beklenmeyen ücretler için itiraz listesi → ağ ve sipariş tipine göre gerçek net marj (çiçek+işçilik+teslimat maliyeti girilerek) → "hangi ağ bize para kaybettiriyor" aylık özeti.
+
+## Değerlendirme (2026-12-09)
+| Kriter | Puan | Gerekçe + kaynak |
+|---|---|---|
+| talep | 3 | TrustMRR `fintech`: 531 toplam, 33 ≥$2K gelir, oran %6.2 — orta sinyal (`pipeline/logs/2026-12-09-trustmrr.md`). Dosyada 2 doğrulanmış kanıt, ikisi de satıcı blogu. |
+| büyüme | 2 | ABD çiçekçi işletme sayısı 2021–2026 arasında yılda ortalama -%0.6, sektör geliri 2025'te -%0.7 (https://www.ibisworld.com/united-states/number-of-businesses/florists/1096, https://www.ibisworld.com/united-states/market-size/florists/1096). Daralan pazar. |
+| rekabet | 4 | Çoklu ağ ekstresi mutabakatı yapan ürün bulunamadı; bir ağın POS'u yalnızca kendi ekstresini eşleştiriyor (https://floristwiki.ftdi.com/index.php/Automatic_Reconciliation), diğer ağ kendi ücretsiz entegrasyonunu sunuyor (https://www.bloomnet.net/?p=695). |
+| farklılaşma | 3 | Birleşik net marj ve kayıp dolum alacağı listesi somut; ancak ağ ekstre formatları kamuya açık değil, değerin büyük kısmı otomatik ayrıştırmaya bağlı (veri yok). |
+| dağıtım | 3 | Sektör derneği ve çiçekçi toplulukları var; perakende çiçekçi sayısı 11.744 (https://safnow.org/trends-statistics/floral-industry-facts/) — küçük ve yazılıma muhafazakâr kitle (yorum). |
+| yapılabilirlik | 3 | CSV ile elle sütun eşleme yapılabilir; fakat gerçek ekstreler PDF ve özel formatlı, örnek veri yok — çekirdeği doğrulamak zor. |
+
+**Ortalama:** 3.00 — **Karar:** kaldı
