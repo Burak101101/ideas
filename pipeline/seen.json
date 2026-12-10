@@ -224,6 +224,11 @@
       "slug": "cicekci-aktarma-siparis-mutabakati",
       "summary": "Bağımsız çiçekçiler birden çok aktarma ağının aylık takas ekstresini sipariş kayıtlarıyla elle eşleştiremediği için eksik alacakları ve aktarma siparişlerinin gerçek kârlılığını göremiyor.",
       "date": "2026-12-09"
+    },
+    {
+      "slug": "hayir-kurumu-eyalet-bagis-kaydi",
+      "summary": "ABD'de çevrimiçi bağış toplayan küçük hayır kurumları ~40 eyaletin ayrı bağış toplama kaydını, farklı yenileme tarihlerini ve belge isteklerini takip edemiyor; gecikme cezası ödüyor ya da eyalet başına ücretli hizmete binlerce dolar veriyor.",
+      "date": "2026-12-10"
     }
   ]
 }
