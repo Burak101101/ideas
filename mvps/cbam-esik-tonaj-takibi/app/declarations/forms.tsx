@@ -14,6 +14,14 @@ export function UploadForm({ year }: { year: number }) {
             CSV file
             <input type="file" name="file" accept=".csv,.txt,text/csv" required className="block w-full min-w-0 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-stone-100 file:px-3 file:py-1.5 file:text-sm file:font-medium" />
           </label>
+          <label className={`${label} min-w-0`}>
+            Number format
+            <select name="format" defaultValue="auto" className={`${input} w-full min-w-0`}>
+              <option value="auto">Detect (ask if unclear)</option>
+              <option value="dot-decimal">1,234.5 — point decimal</option>
+              <option value="comma-decimal">1.234,5 — comma decimal</option>
+            </select>
+          </label>
           <button className={btn} disabled={pending}>
             {pending ? "Importing…" : `Import into ${year}`}
           </button>

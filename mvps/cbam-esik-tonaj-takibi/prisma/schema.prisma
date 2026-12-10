@@ -41,3 +41,10 @@ model ChecklistItem {
 
   @@id([year, key])
 }
+
+/// Importer identity shown on the annual summary (single row, id = 1).
+model Profile {
+  id          Int    @id @default(1)
+  companyName String @default("")
+  eori        String @default("")
+}

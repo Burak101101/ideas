@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { db, entriesFor, yearOptions } from "@/lib/db";
 import { summarize, THRESHOLD_G, type Bucket } from "@/lib/calc";
-import { currentYear, parseYear, todayIso } from "@/lib/date";
+import { currentYear, isCanonicalYearParam, parseYear, todayIso } from "@/lib/date";
+import { redirect } from "next/navigation";
 import { longDate, pct, tonnes } from "@/lib/format";
 import { card, th, td } from "./ui";
 import { YearSelect } from "./components/year-select";
@@ -27,7 +28,7 @@ function Breakdown({ title, rows, total, testid }: { title: string; rows: Bucket
           <tbody>
             {rows.map((r) => (
               <tr key={r.key} className="border-b border-stone-100 last:border-0">
-                <td className={`${td} break-words`}>{r.label}</td>
+                <td className={`${td} [overflow-wrap:anywhere]`}>{r.label}</td>
                 <td className={`${td} text-right tabular-nums`}>{r.rows}</td>
                 <td className={`${td} text-right tabular-nums`}>{tonnes(r.massG)}</td>
               </tr>
@@ -47,7 +48,9 @@ function Breakdown({ title, rows, total, testid }: { title: string; rows: Bucket
 }
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const year = parseYear((await searchParams).year);
+  const rawYear = (await searchParams).year;
+  const year = parseYear(rawYear);
+  if (!isCanonicalYearParam(rawYear, year)) redirect(`/?year=${year}`);
   const [entries, years, checks] = await Promise.all([entriesFor(year), yearOptions(currentYear()), db.checklistItem.findMany({ where: { year, done: true } })]);
   const s = summarize(entries, year, todayIso());
   const barPct = Math.min(100, s.pct);

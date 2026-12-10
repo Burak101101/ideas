@@ -1,0 +1,6 @@
+-- CreateTable
+CREATE TABLE "Profile" (
+    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT DEFAULT 1,
+    "companyName" TEXT NOT NULL DEFAULT '',
+    "eori" TEXT NOT NULL DEFAULT ''
+);

@@ -15,6 +15,8 @@ export type Annotated<T extends EntryLike = EntryLike> = T & {
 };
 
 const declKey = (d: string) => d.trim().toUpperCase();
+/** CN = first 8 digits; TARIC digits 9–10 don't make a different goods line. */
+export const cn8 = (code: string) => code.slice(0, 8);
 
 /** Order: by id (insertion order). The first occurrence is the original. */
 export function annotate<T extends EntryLike>(entries: T[]): Annotated<T>[] {
@@ -28,8 +30,8 @@ export function annotate<T extends EntryLike>(entries: T[]): Annotated<T>[] {
     let sameDeclAs: number | null = null;
     const k = declKey(e.declarationNo);
     if (k) {
-      const kExact = `${k}|${e.cnCode}|${e.massG}`;
-      const kLoose = `${k}|${e.cnCode}`;
+      const kExact = `${k}|${cn8(e.cnCode)}|${e.massG}`;
+      const kLoose = `${k}|${cn8(e.cnCode)}`;
       if (exact.has(kExact)) duplicateOf = exact.get(kExact)!;
       else {
         exact.set(kExact, e.id);
@@ -89,7 +91,7 @@ export function summarize(entries: EntryLike[], year: number, asOf: string): Sum
   for (const r of counted) {
     bucket(sectors, r.sector!, SECTOR_LABEL[r.sector!], r.massG);
     bucket(brokers, r.broker.trim() || "(no broker)", r.broker.trim() || "(no broker)", r.massG);
-    bucket(cns, r.cnCode, r.cnCode, r.massG);
+    bucket(cns, cn8(r.cnCode), cn8(r.cnCode), r.massG);
   }
   const order: string[] = ["iron_steel", "aluminium", "cement", "fertilisers"];
   const bySector = [...sectors.values()].sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));

@@ -1,7 +1,8 @@
 import { db, entriesFor, yearOptions } from "@/lib/db";
 import { annotate } from "@/lib/calc";
 import { SECTOR_LABEL } from "@/lib/cn";
-import { currentYear, parseYear, todayIso } from "@/lib/date";
+import { currentYear, isCanonicalYearParam, parseYear, todayIso } from "@/lib/date";
+import { redirect } from "next/navigation";
 import { cnDisplay, kg } from "@/lib/format";
 import { deleteEntry, deleteImport } from "@/app/actions";
 import { YearSelect } from "@/app/components/year-select";
@@ -24,7 +25,9 @@ function ScopeBadge({ r }: { r: ReturnType<typeof annotate>[number] }) {
 }
 
 export default async function Declarations({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const year = parseYear((await searchParams).year);
+  const rawYear = (await searchParams).year;
+  const year = parseYear(rawYear);
+  if (!isCanonicalYearParam(rawYear, year)) redirect(`/declarations?year=${year}`);
   const [entries, years, imports] = await Promise.all([entriesFor(year), yearOptions(currentYear()), db.import.findMany({ where: { year }, orderBy: { id: "desc" }, include: { _count: { select: { entries: true } } } })]);
   const rows = annotate(entries);
   const today = todayIso();
@@ -41,7 +44,8 @@ export default async function Declarations({ searchParams }: { searchParams: Pro
         <h2 id="up-h" className="font-semibold">Upload a broker export</h2>
         <p className="mb-3 mt-1 text-xs text-stone-600">
           CSV with a header row: <code className="rounded bg-stone-100 px-1">date, declaration_no, cn_code, net_mass_kg, broker</code>. Column order can vary; comma or semicolon separated;
-          dates as 2026-03-05 or 05.03.2026; decimal comma or point. Rows dated outside {year} are skipped. Re-uploading the same file is safe — repeats are marked as duplicates.
+          dates as 2026-03-05 or 05.03.2026; decimal comma or point. If a mass like <code className="rounded bg-stone-100 px-1">1,500</code> could mean 1.5 kg or 1 500 kg and the
+          file gives no other clue, the row is skipped — pick the number format and upload again. One row may be at most 2,000 t. Rows dated outside {year} are skipped. Re-uploading the same file is safe — repeats are marked as duplicates.
         </p>
         <UploadForm year={year} />
       </section>
@@ -57,7 +61,7 @@ export default async function Declarations({ searchParams }: { searchParams: Pro
             Rows ({rows.length})
           </h2>
           <p className="text-xs text-stone-500">
-            Duplicate = same declaration no., CN code and net mass as an earlier row; it is not counted.
+            Duplicate = same declaration no., 8-digit CN code and net mass as an earlier row; it is not counted.
           </p>
         </div>
         {rows.length === 0 ? (
