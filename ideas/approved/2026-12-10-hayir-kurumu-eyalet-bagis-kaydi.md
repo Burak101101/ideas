@@ -3,6 +3,8 @@ slug: hayir-kurumu-eyalet-bagis-kaydi
 found: 2026-12-10
 category: legal
 source: auto
+score: 3.50
+priority: 1
 ---
 # Küçük hayır kurumlarının çok eyaletli bağış toplama kaydı ve yenileme takvimi
 
@@ -29,3 +31,37 @@ Yıllık bağışı birkaç yüz bin doların altında olan, çevrimiçi bağı�
 - Eyaletlerin kendi portalları ve Unified Registration Statement — tek eyalet ya da kısmi; birçok eyalet ek belge/harç istiyor.
 
 Çözüm fikri (kendi tasarımımız): bağış platformu dışa aktarımından (CSV) bağışçı eyaletlerine göre bağış tutarı/adedi özeti → eyalet bazlı muafiyet eşikleri ve kayıt gerekliliği kuralları tablosu → "kayıt önerilir / eşik altında / muaf olabilir" listesi → her eyalet için yenileme tarihi, gerekli belge listesi (990, denetim raporu vb.), harç ve gecikme cezası tahmini → yaklaşan tarihler için e-posta hatırlatma.
+
+## Değerlendirme (2026-12-10)
+| Kriter | Puan | Gerekçe + kaynak |
+|---|---|---|
+| talep | 4 | TrustMRR `legal`: 105 toplam, 13 ≥$2K gelir, oran %12.4 (`pipeline/logs/2026-12-10-trustmrr.md`) — oran güçlü, sayı küçük. Ödeme kanıtı: küçük kuruluşlar için (1–3 eyalet) hizmet planı "$500/yr per state" (https://labyrinthinc.com/?p=29106, sayfa doğrulandı); dosyadaki 2022 karşılaştırmasında eyalet başına ~$150–$200/yıl hizmet ücreti; Connecticut $25/ay gecikme ücreti (resmî sayfa). |
+| büyüme | 3 | Çevrimiçi bağış 2025'te ~%11 arttı ve birçok eyalet "Donate Now" sayfalarını, e-postayı ve kitle fonlamayı bağış talebi sayıyor; bu da kayıt yükünü artırıyor (https://institute.blackbaud.com/2025-trends-in-giving/, https://www.harborcompliance.com/blog/?p=5074, arama özeti). Ancak küçük kuruluşlarda toplam bağış 2025'te ~%6.4 düştü (aynı Blackbaud raporu); kayıt gerektiren eyalet sayısı ise sabit (~40–41). |
+| rekabet | 3 | Alan yerleşik tam hizmet firmalarına ait (en büyük sağlayıcı kayıtlı kuruluşların yarısından fazlasına hizmet verdiğini söylüyor, https://www.harborcompliance.com/fundraising-registration; Labyrinth, Cogency DIY rehberi). Yayımlanmış fiyatlı, kendi kendine kullanılan ucuz bir kayıt takip aracı bulunamadı (arama, veri yok); bağış CRM'leri (Anedot, Neon) eyalet kaydını takip etmiyor (https://www.anedot.com/blog/best-software-for-nonprofits, arama özeti). |
+| farklılaşma | 4 | Mevcut çözümler eyalet başına hizmet satıyor; bizim cevabımız somut: bağış CSV'sinden eyalet bazlı tutar/adet özeti → eşik ve muafiyet kurallarına göre "kayıt önerilir / eşik altında" listesi → yalnızca gerekli eyaletlerin yenileme takvimi. Böylece küçük kuruluş, tüm eyaletler yerine gerçekten bağış gelen eyaletler için para harcar. |
+| dağıtım | 3 | Ulaşım kanalları var ama hiçbiri garanti değil: TechSoup indirim pazaryeri (Labyrinth burada indirimli listeleniyor, https://labyrinthinc.com/?p=31734, arama özeti), nonprofit toplulukları ve "charitable solicitation registration <eyalet>" türü uzun kuyruk SEO. Bu aramalarda yerleşik firmalar güçlü içerik üretiyor (yorum). |
+| yapılabilirlik | 4 | CSV içe aktarma, eyalet bazlı toplama, statik kural tablosu, takvim ve .ics/e-posta hatırlatma ücretli API gerektirmiyor. Asıl risk kural verisinin doğruluğu: MVP, kaynak linkleriyle ~10 eyaletlik doğrulanmış bir tabloyla sınırlanmalı. |
+
+**Ortalama:** 3.50 — **Karar:** geçti (sınırda)
+
+## MVP Kapsamı
+### Çekirdek özellikler (3–5)
+1. Kullanıcı bağış platformundan aldığı CSV'yi (tarih, tutar, bağışçı eyaleti sütunları; sütun eşleme ekranıyla) yükleyip son 12 ayın eyalet bazlı bağış tutarı ve adet tablosunu görebilir.
+2. Uygulama, içinde gömülü kural tablosundaki (en az 10 eyalet; her satırda resmî kaynak linki, muafiyet eşiği, harç, gecikme ücreti) verilere göre her eyalete "kayıt önerilir / eşik altında / kural tabloda yok" etiketi koyar.
+3. Kullanıcı bir eyaleti "kayıtlı" olarak işaretleyip son kayıt tarihini girebilir; uygulama sonraki yenileme tarihini, gerekli belge listesini (ör. Form 990, denetim raporu) ve tahmini harcı gösterir.
+4. Yaklaşan (90 gün içinde) ve gecikmiş yenilemeler tarihe göre sıralı bir takvim listesinde görünür; gecikmişler için kural tablosundaki aylık gecikme ücretine göre tahmini ceza hesaplanır.
+5. Kullanıcı takvimi .ics dosyası olarak indirebilir; veriler tarayıcıda (localStorage) saklanır ve JSON olarak dışa/içe aktarılabilir.
+
+### Kapsam dışı
+- Eyalet portallarına otomatik başvuru/dosyalama, form doldurma
+- 50 eyaletin tamamı için kural tablosu; hukuki tavsiye
+- Hesap sistemi, sunucu tarafı e-posta gönderimi, ödeme
+- Bağış platformlarıyla doğrudan API entegrasyonu
+
+### Kabul kriterleri
+- Örnek CSV (repo içinde, en az 3 eyalet, 20+ satır) yüklenip sütunlar eşlendiğinde eyalet tablosu her eyalet için doğru toplam tutarı ve adedi gösterir.
+- Eşiğin altında bağış alan bir eyalet "eşik altında", üstünde olan "kayıt önerilir", tabloda olmayan eyalet "kural tabloda yok" olarak görünür; her kural satırında tıklanabilir kaynak linki vardır.
+- Connecticut "kayıtlı" işaretlenip son kayıt tarihi bugünden 13 ay öncesi girildiğinde, eyalet gecikmiş listesinde görünür ve tahmini gecikme ücreti ($25/ay kuralına göre) gösterilir.
+- Son kayıt tarihi 10 ay önce girilen bir eyalet "90 gün içinde" listesinde görünür.
+- ".ics indir" düğmesi en az bir VEVENT içeren geçerli bir dosya indirir; sayfa yenilendiğinde işaretlemeler korunur; JSON dışa aktarılıp temizlenen uygulamaya geri yüklendiğinde aynı durum geri gelir.
+
