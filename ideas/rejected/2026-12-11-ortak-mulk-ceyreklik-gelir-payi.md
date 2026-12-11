@@ -3,6 +3,7 @@ slug: ortak-mulk-ceyreklik-gelir-payi
 found: 2026-12-11
 category: real-estate
 source: auto
+score: 3.00
 ---
 # Ortak mülk sahibi ev sahiplerinin çeyreklik gelir payı bildirimi (İngiltere MTD)
 
@@ -28,3 +29,15 @@ Eşi, kardeşi ya da ortağıyla 1–10 kiralık mülkü ortak sahip olan, kayd�
 - Tablolar + köprü (bridging) yazılımları — ortak/tek mülk ayrımı ve pay hesabı tamamen elle.
 
 Çözüm fikri (kendi tasarımımız): mülk başına sahip listesi ve pay oranları → tek ortak kira/gider hareketlerini (CSV) bir kez girer → uygulama her ortak için çeyrek bazında ortak mülk brüt gelir payı ve tek mülk gelir+gider özetini ayrı ayrı çıkarır, ortak mülk giderlerini yıl sonu için biriktirir, her ortağın MTD eşiğine göre hangi yıldan itibaren kapsama girdiğini gösterir ve ortaklara paylaşılabilir özet/CSV üretir (HMRC'ye gönderim kapsam dışı; köprü yazılımına aktarılır).
+
+## Değerlendirme (2026-12-11)
+| Kriter | Puan | Gerekçe + kaynak |
+|---|---|---|
+| talep | 3 | TrustMRR `real-estate`: 207 toplam, 15 ≥$2K gelir, oran %7.2 — orta sinyal, %10'un altında (`pipeline/logs/2026-12-11-trustmrr.md`). MTD tanınmış yazılım kullanımını zorunlu kılıyor ve ev sahipleri ödüyor (dosyadaki ~£5–£17/ay planlar), ama ödeme HMRC'ye gönderim yapan araca gidiyor; gönderim yapmayan bir pay hesaplayıcı için ödeme isteği kanıtı yok. |
+| büyüme | 4 | Eşik Nisan 2027'de £30.000, Nisan 2028'de £20.000'e iniyor (https://www.nrla.org.uk/news/making-tax-digital-joint-ownership, https://landbay.co.uk/making-tax-digital-for-landlords-the-complete-2026-guide/, arama özeti); 436.000+ kişi ilk çeyreklik bildirimi gönderdi (dosyadaki gov.uk kaynağı). Kapsam her yıl genişliyor. |
+| rekabet | 2 | HMRC listesinde 60+ tanınmış ürün var (https://www.gov.uk/guidance/choose-the-right-software-for-making-tax-digital-for-income-tax, arama özeti) ve ortak mülk desteği hızla yaygınlaşıyor: ortakların ayrı çeyreklik bildirimi (https://www.accountingweb.co.uk/node/229086), sahiplik payına göre gelir/gider dağıtımı ve sahip başına ayrı bildirim (https://landlordstudio.com/uk/property-accounting/mtd-tax-preparation), bir muhasebe aracının ortak mülk desteği (https://www.freeagent.com/blog/freeagent-landlords-mtd-ready/) — hepsi arama özeti, doğrulanmadı. Boşluk kapanıyor. |
+| farklılaşma | 2 | Önerilen çözüm HMRC'ye gönderim yapmıyor; kullanıcı yine tanınmış bir yazılım (köprü dahil) kullanmak zorunda ve bu yazılımların bir kısmı pay bölmeyi zaten yapıyor (yukarıdaki kaynaklar). "Ortaklara paylaşılabilir özet" ve sahip başına MTD giriş yılı gösterimi küçük bir ek değer; tek başına ödeme sebebi olacak kadar güçlü değil. |
+| dağıtım | 3 | Ev sahibi dernekleri, forumlar ve "MTD joint property" türü aramalar mevcut (https://www.nrla.org.uk/news/making-tax-digital-joint-ownership, https://www.att.org.uk/technical/making-tax-digital-compliance-tips-joint-property-owners); ancak bu kanallar ve SEO, yerleşik yazılımların ve derneklerin içeriğiyle dolu (yorum). |
+| yapılabilirlik | 4 | Mülk/sahip/pay tanımı, CSV içe aktarma, çeyrek bazlı toplama, eşik hesabı ve CSV dışa aktarma ücretli API olmadan ~10 günde yapılabilir. Vergi kuralı yorumunda hata riski var (ortak mülk kolaylığının isteğe bağlılığı kaynaklarda farklı anlatılıyor — https://www.which.co.uk/news/article/making-tax-digital-7-tricky-questions-answered-for-landlords-aQ3K40J8tgTe, arama özeti). |
+
+**Ortalama:** 3.00 — **Karar:** kaldı
