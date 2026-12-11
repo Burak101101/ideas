@@ -229,6 +229,11 @@
       "slug": "hayir-kurumu-eyalet-bagis-kaydi",
       "summary": "ABD'de çevrimiçi bağış toplayan küçük hayır kurumları ~40 eyaletin ayrı bağış toplama kaydını, farklı yenileme tarihlerini ve belge isteklerini takip edemiyor; gecikme cezası ödüyor ya da eyalet başına ücretli hizmete binlerce dolar veriyor.",
       "date": "2026-12-10"
+    },
+    {
+      "slug": "ortak-mulk-ceyreklik-gelir-payi",
+      "summary": "İngiltere'de kiralık mülkü ortak sahip olan ev sahipleri MTD kapsamında her ortak için ayrı çeyreklik gelir payı bildirmek zorunda; kaydı tek ortak tuttuğu ve yazılımlar mülkü tek varlık saydığı için payları her çeyrek elle bölüyorlar.",
+      "date": "2026-12-11"
     }
   ]
 }
