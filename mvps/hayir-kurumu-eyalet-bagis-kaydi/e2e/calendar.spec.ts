@@ -22,8 +22,19 @@ test("a state filed 10 months ago is due within 90 days", async ({ page }) => {
 test("registered state shows documents, fee and next renewal", async ({ page }) => {
   await open(page);
   await register(page, "Connecticut", "2026-02-11");
-  const card = page.getByRole("listitem", { name: "Connecticut" });
+  const card = page.getByRole("listitem", { name: "Connecticut", exact: true });
   await expect(card).toContainText("Next renewal: 11 Feb 2027");
-  await expect(card).toContainText("Form 990");
+  await expect(card).toContainText("financial report for the last fiscal year");
+  await expect(card).toContainText("11 months after your fiscal year ends");
   await expect(card).toContainText("$50");
+});
+
+test("with a fiscal year end set, Connecticut uses its 11-months-after-FYE rule", async ({ page }) => {
+  await open(page);
+  await page.getByLabel("Fiscal year ends in").selectOption({ label: "December" });
+  await register(page, "Connecticut", "2025-11-11");
+  const overdue = page.getByRole("region", { name: "Overdue" });
+  await expect(overdue).toContainText("30 Nov 2026");
+  await expect(overdue).not.toContainText("approx.");
+  await expect(overdue).toContainText("Estimated late fee: $25 (1 month × $25)");
 });

@@ -13,23 +13,23 @@ export type Due = { date: string; approximate: boolean };
 export function nextDue(rule: Rule, reg: Registration | undefined, fyeMonth: number): Due | null {
   if (!reg?.lastFiled) return null;
   const anniversary = addMonths(reg.lastFiled, 12);
-  if (rule.renewal.kind === "anniversary") return { date: anniversary, approximate: false };
-  if (!(fyeMonth >= 1 && fyeMonth <= 12)) return { date: anniversary, approximate: true };
-  const months = rule.renewal.months;
+  const r = rule.renewal;
+  if (r.kind === "anniversary") return { date: anniversary, approximate: false };
+  if (r.kind === "unknown" || !(fyeMonth >= 1 && fyeMonth <= 12)) return { date: anniversary, approximate: true };
   const y0 = Number(anniversary.slice(0, 4));
   let best = "";
   for (let y = y0 - 2; y <= y0 + 1; y++) {
-    const fye = iso(y, fyeMonth, daysInMonth(y, fyeMonth));
-    const due = endOfMonthShift(fye, months);
+    const due = fyeDeadline(y, fyeMonth, r.month, r.day);
     if (!best || Math.abs(daysBetween(anniversary, due)) < Math.abs(daysBetween(anniversary, best))) best = due;
   }
   return { date: best, approximate: false };
 }
 
-/** FYE (a month end) + N months, landing on the end of that month (e.g. Dec 31 + 4 → Apr 30). */
-function endOfMonthShift(monthEnd: string, n: number) {
-  const [y, m] = addMonths(monthEnd.slice(0, 8) + "01", n).split("-").map(Number);
-  return iso(y, m, daysInMonth(y, m));
+/** Deadline for the fiscal year ending in (fyeYear, fyeMonth): the `month`-th month after it, on `day` (or its last day). */
+export function fyeDeadline(fyeYear: number, fyeMonth: number, month: number, day: number | "end") {
+  const [y, m] = addMonths(iso(fyeYear, fyeMonth, 1), month).split("-").map(Number);
+  const dim = daysInMonth(y, m);
+  return iso(y, m, day === "end" ? dim : Math.min(day, dim));
 }
 
 export type Bucket = "overdue" | "soon" | "later";

@@ -21,7 +21,7 @@ test("data survives reload, and JSON export → clear → import restores it", a
   await register(page, "Connecticut", "2026-03-01");
   await page.reload();
   await expect(page.getByRole("checkbox", { name: "Registered in Connecticut" })).toBeChecked();
-  await expect(page.getByRole("listitem", { name: "Connecticut" }).getByLabel("Last registration or renewal filed")).toHaveValue("2026-03-01");
+  await expect(page.getByRole("listitem", { name: "Connecticut", exact: true }).getByLabel("Last registration or renewal filed")).toHaveValue("2026-03-01");
 
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export JSON" }).click()]);
   const backup = readFileSync((await dl.path())!, "utf8");
@@ -34,7 +34,7 @@ test("data survives reload, and JSON export → clear → import restores it", a
   await page.getByLabel("Backup JSON file").setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(backup) });
   await expect(page.getByText("Restored 2 donations and 1 registrations.")).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "Registered in Connecticut" })).toBeChecked();
-  await expect(page.getByRole("listitem", { name: "Connecticut" }).getByLabel("Last registration or renewal filed")).toHaveValue("2026-03-01");
+  await expect(page.getByRole("listitem", { name: "Connecticut", exact: true }).getByLabel("Last registration or renewal filed")).toHaveValue("2026-03-01");
   await page.reload();
   await expect(page.getByRole("checkbox", { name: "Registered in Connecticut" })).toBeChecked();
 });
@@ -43,6 +43,6 @@ test("a foreign JSON file is rejected without changing data", async ({ page }) =
   await open(page);
   await register(page, "Connecticut", "2026-03-01");
   await page.getByLabel("Backup JSON file").setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from('{"hello":1}') });
-  await expect(page.getByRole("alert")).toContainText("not an export");
+  await expect(page.getByRole("alert").filter({ hasText: /./ })).toContainText("not an export");
   await expect(page.getByRole("checkbox", { name: "Registered in Connecticut" })).toBeChecked();
 });

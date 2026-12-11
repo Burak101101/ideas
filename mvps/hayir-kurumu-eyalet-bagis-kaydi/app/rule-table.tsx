@@ -13,7 +13,7 @@ export function RuleTable() {
       </p>
       <ul aria-label="Rule table" className="grid gap-3 md:grid-cols-2">
         {rules.map((r) => (
-          <li key={r.code} aria-label={stateName(r.code)} className={`${card} space-y-1 text-sm`}>
+          <li key={r.code} aria-label={`${stateName(r.code)} rules`} className={`${card} space-y-1 text-sm`}>
             <h3 className="font-semibold">{stateName(r.code)}</h3>
             <p className="text-ink/70">{r.agency}</p>
             <p><span className="font-medium">Exemption:</span> {r.threshold ? r.threshold.text : "No size exemption"}</p>

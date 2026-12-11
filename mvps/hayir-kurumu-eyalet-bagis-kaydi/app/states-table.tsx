@@ -34,7 +34,7 @@ export function StatesTable({ state, update, today }: { state: AppState; update:
   }
 
   return (
-    <section aria-labelledby="states-h" className="space-y-3">
+    <section aria-labelledby="states-h" role="region" className="space-y-3">
       <h2 id="states-h" className={h2}>2. Where do your donors live?</h2>
       <div className={`${card} space-y-3`}>
         <p className="text-sm text-ink/80">

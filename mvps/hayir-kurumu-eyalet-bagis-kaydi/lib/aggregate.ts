@@ -31,7 +31,9 @@ export function verdict(cents: number, rule: Rule | undefined, count = 1): Verdi
   if (count === 0) return "none";
   if (!rule) return "no-rule";
   if (!rule.threshold) return "register";
-  return cents > rule.threshold.cents ? "register" : "below";
+  const t = rule.threshold;
+  const over = t.registerAt === "atOrOver" ? cents >= t.cents : cents > t.cents;
+  return over ? "register" : "below";
 }
 
 export const VERDICT_LABEL: Record<Verdict, string> = {

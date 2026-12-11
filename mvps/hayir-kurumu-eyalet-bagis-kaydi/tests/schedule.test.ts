@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addMonths } from "@/lib/dates";
-import { bucket, lateFeeEstimate, monthsLate, nextDue } from "@/lib/schedule";
-import { ruleCT, ruleFye } from "./fixtures";
+import { bucket, fyeDeadline, lateFeeEstimate, monthsLate, nextDue } from "@/lib/schedule";
+import { ruleCT, ruleFye, ruleUnknown } from "./fixtures";
 
 const today = "2026-12-11";
 
@@ -18,6 +18,15 @@ describe("nextDue", () => {
     expect(nextDue(ruleFye, { lastFiled: "2026-07-01" }, 12)).toEqual({ date: "2027-04-30", approximate: false });
     // FYE June → Oct 31.
     expect(nextDue(ruleFye, { lastFiled: "2026-10-15" }, 6)).toEqual({ date: "2027-10-31", approximate: false });
+  });
+  it("computes FYE deadlines", () => {
+    expect(fyeDeadline(2025, 12, 11, "end")).toBe("2026-11-30"); // CT: 11 months after FYE
+    expect(fyeDeadline(2025, 12, 5, 15)).toBe("2026-05-15"); // NY: 15th day of 5th month
+    expect(fyeDeadline(2026, 6, 11, 15)).toBe("2027-05-15"); // PA, FYE June
+    expect(fyeDeadline(2026, 9, 5, 31)).toBe("2027-02-28");
+  });
+  it("unknown rules use the anniversary, flagged", () => {
+    expect(nextDue(ruleUnknown, { lastFiled: "2026-04-20" }, 12)).toEqual({ date: "2027-04-20", approximate: true });
   });
   it("fiscal-year rules without FYE fall back to the anniversary, flagged", () => {
     expect(nextDue(ruleFye, { lastFiled: "2026-04-20" }, 0)).toEqual({ date: "2027-04-20", approximate: true });

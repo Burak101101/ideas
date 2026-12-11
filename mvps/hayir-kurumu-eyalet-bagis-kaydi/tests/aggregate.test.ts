@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { totalsByState, verdict, windowStart } from "@/lib/aggregate";
-import { ruleCT, ruleFye } from "./fixtures";
+import { ruleCT, ruleFye, ruleOver } from "./fixtures";
 
 describe("totalsByState", () => {
   const today = "2026-12-11";
@@ -27,8 +27,10 @@ describe("totalsByState", () => {
 
 describe("verdict", () => {
   it("labels by threshold", () => {
-    expect(verdict(50_000_00, ruleCT)).toBe("below");
-    expect(verdict(50_000_01, ruleCT)).toBe("register");
+    expect(verdict(49_999_99, ruleCT)).toBe("below");
+    expect(verdict(50_000_00, ruleCT)).toBe("register"); // "less than $50,000" is exempt
+    expect(verdict(25_000_00, ruleOver)).toBe("below"); // "$25,000 or less" is exempt
+    expect(verdict(25_000_01, ruleOver)).toBe("register");
     expect(verdict(1, ruleFye)).toBe("register"); // no size exemption
     expect(verdict(1, undefined)).toBe("no-rule");
     expect(verdict(0, ruleCT, 0)).toBe("none");

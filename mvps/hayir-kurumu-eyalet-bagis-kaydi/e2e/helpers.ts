@@ -28,5 +28,5 @@ export async function stateRow(page: Page, name: string) {
 
 export async function register(page: Page, name: string, lastFiled: string) {
   await page.getByRole("checkbox", { name: `Registered in ${name}` }).check();
-  await page.getByRole("listitem", { name }).getByLabel("Last registration or renewal filed").fill(lastFiled);
+  await page.getByRole("listitem", { name, exact: true }).getByLabel("Last registration or renewal filed").fill(lastFiled);
 }
