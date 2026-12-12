@@ -12,7 +12,7 @@ describe("buildIcs", () => {
     expect(ics.startsWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n")).toBe(true);
     expect(ics).toContain("DTSTART;VALUE=DATE:20261111\r\nDTEND;VALUE=DATE:20261112");
     expect(ics).toContain("DTSTAMP:20261211T080000Z");
-    expect(ics).toContain("DESCRIPTION:Docs: Form 990\\, audit\; fee $50");
+    expect(ics).toContain("DESCRIPTION:Docs: Form 990\\, audit\\; fee $50");
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(1);
     expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
   });
@@ -27,7 +27,7 @@ describe("storage", () => {
   const s: AppState = {
     donations: [{ date: "2026-01-02", cents: 500, state: "CT" }],
     sourceFile: "x.csv",
-    registrations: { CT: { lastFiled: "2025-11-11" }, NY: { lastFiled: "" } },
+    registrations: { CT: { lastFiled: "2025-11-11", fyCovered: 2024 }, NY: { lastFiled: "", kind: "exemption" } },
     fiscalYearEndMonth: 6,
   };
   it("round-trips through storage", () => {
@@ -46,6 +46,13 @@ describe("storage", () => {
   it("exports and imports JSON", () => {
     const r = importJson(exportJson(s, new Date()));
     expect(r).toEqual({ ok: true, state: s });
+  });
+  it("accepts older exports without kind/fyCovered and rejects bad values", () => {
+    const v1 = { format: "charity-registration-calendar", version: 1, data: { ...s, registrations: { CT: { lastFiled: "2025-11-11" } } } };
+    expect(importJson(JSON.stringify(v1))).toMatchObject({ ok: true, state: { registrations: { CT: { lastFiled: "2025-11-11" } } } });
+    const bad = (r: unknown) => JSON.stringify({ ...v1, data: { ...s, registrations: { CT: r } } });
+    expect(importJson(bad({ lastFiled: "", kind: "other" }))).toMatchObject({ ok: false });
+    expect(importJson(bad({ lastFiled: "", fyCovered: 1.5 }))).toMatchObject({ ok: false });
   });
   it("rejects foreign or damaged JSON", () => {
     expect(importJson("nope")).toMatchObject({ ok: false });

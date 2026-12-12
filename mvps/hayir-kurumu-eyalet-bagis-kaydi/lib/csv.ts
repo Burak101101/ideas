@@ -47,13 +47,26 @@ export function parseCsvWithLines(text: string): { rows: string[][]; lineNos: nu
   return { rows, lineNos };
 }
 
-/** Donation date as YYYY-MM-DD. Accepts ISO (2026-03-05, 2026-03-05T10:00, 2026/03/05) and US M/D/YYYY. */
+const MONTH_NAMES = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const FULL_MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+/** 1–12 for "Nov", "November", "Sept"; 0 otherwise. */
+function month(name: string) {
+  const n = name.toLowerCase();
+  const i = FULL_MONTHS.indexOf(n);
+  if (i >= 0) return i + 1;
+  if (n === "sept") return 9;
+  return MONTH_NAMES.indexOf(n) + 1;
+}
+
+/** Donation date as YYYY-MM-DD. Accepts ISO (2026-03-05, 2026-03-05T10:00, 2026/03/05), US M/D/YYYY, "Nov 3, 2026" and "3 Nov 2026". */
 export function parseDonationDate(raw: string): string | null {
   const v = raw.trim();
   let m = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:$|[ T])/.exec(v);
   let y: number, mo: number, d: number;
   if (m) [y, mo, d] = [+m[1], +m[2], +m[3]];
   else if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:$|[ ,T])/.exec(v))) [y, mo, d] = [+m[3], +m[1], +m[2]];
+  else if ((m = /^([A-Za-z]{3,9})\.? (\d{1,2}),? (\d{4})(?:$|[ ,T])/.exec(v)) && month(m[1])) [y, mo, d] = [+m[3], month(m[1]), +m[2]];
+  else if ((m = /^(\d{1,2})[ -]([A-Za-z]{3,9})\.?[ -](\d{4})(?:$|[ ,T])/.exec(v)) && month(m[2])) [y, mo, d] = [+m[3], month(m[2]), +m[1]];
   else return null;
   const s = iso(y, mo, d);
   return isIsoDate(s) ? s : null;
@@ -152,7 +165,7 @@ export function parseDonations(text: string, override: Partial<Columns> = {}): D
     const line = lineNos[idx + 1];
     const rawD = (r[columns.date] ?? "").trim();
     const date = parseDonationDate(rawD);
-    if (!date) return errors.push({ line, message: `Unreadable date "${rawD}" (use YYYY-MM-DD or M/D/YYYY)` });
+    if (!date) return errors.push({ line, message: `Unreadable date "${rawD}" (use YYYY-MM-DD, M/D/YYYY or Nov 3, 2026)` });
     const rawA = (r[columns.amount] ?? "").trim();
     const cents = parseAmount(rawA);
     if (cents === null) return errors.push({ line, message: `Unreadable amount "${rawA}"` });

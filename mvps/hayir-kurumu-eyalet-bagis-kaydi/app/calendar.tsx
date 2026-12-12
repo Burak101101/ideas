@@ -14,6 +14,7 @@ const GROUPS = [
   { key: "soon", title: "Due within 90 days", tone: "border-ochre bg-ochre-soft" },
   { key: "later", title: "Later", tone: "border-line bg-white" },
   { key: "missing", title: "Missing last filing date", tone: "border-line bg-paper" },
+  { key: "once", title: "One-time exemption filings done", tone: "border-forest bg-forest-soft" },
 ] as const;
 
 function Item({ r, today }: { r: Renewal; today: string }) {
@@ -22,13 +23,15 @@ function Item({ r, today }: { r: Renewal; today: string }) {
   return (
     <li className="space-y-1 py-2 text-sm">
       <div className="flex flex-wrap justify-between gap-2">
-        <span className="font-medium">{name}</span>
+        <span className="font-medium">{name}{r.kind === "exemption" && <span className="font-normal text-ink/70"> (exemption filing)</span>}</span>
         {r.due && <span className="tabular-nums">{formatDate(r.due)}{r.approximate && " (approx.)"}</span>}
       </div>
       {r.due && r.bucket === "overdue" && <p className="text-clay">{daysBetween(r.due, today)} days late.{" "}
-        {fee ? <>Estimated late fee: <strong>{fee}</strong></> : r.rule ? <>Late fee: {r.rule.lateFee.text}</> : null}</p>}
-      {r.due && r.bucket === "soon" && <p>In {daysBetween(today, r.due)} days.{r.rule?.fee.renewalUsd != null && <> Renewal fee about {formatUsd(r.rule.fee.renewalUsd * 100, { whole: true })}.</>}</p>}
-      {r.rule && r.bucket !== "missing" && <p className="text-ink/70">Bring: {r.rule.documents.join("; ")}</p>}
+        {fee ? <>Estimated late fee: <strong>{fee}</strong></> : r.rule && r.kind === "registration" ? <>Late fee: {r.rule.lateFee.text}</> : null}</p>}
+      {r.due && r.bucket === "soon" && <p>In {daysBetween(today, r.due)} days.{r.kind === "registration" && r.rule?.fee.renewalUsd != null && <> Renewal fee about {formatUsd(r.rule.fee.renewalUsd * 100, { whole: true })}.</>}</p>}
+      {r.problem && <p className="text-clay">{r.problem}</p>}
+      {r.kind === "exemption" && r.rule?.exemptionFiling && <p className="text-ink/70">{r.rule.exemptionFiling.text}.</p>}
+      {r.kind === "registration" && r.rule && r.bucket !== "missing" && <p className="text-ink/70">Bring: {r.rule.documents.join("; ")}</p>}
     </li>
   );
 }
@@ -48,7 +51,7 @@ export function Calendar({ state, today }: { state: AppState; today: string }) {
         <button type="button" className={btn} onClick={download} disabled={events.length === 0}>Download .ics</button>
       </div>
       {list.length === 0 ? (
-        <p className={`${card} text-sm text-ink/70`}>No registered states yet.</p>
+        <p className={`${card} text-sm text-ink/70`}>No registered states or exemption filings yet.</p>
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {GROUPS.map((g) => {

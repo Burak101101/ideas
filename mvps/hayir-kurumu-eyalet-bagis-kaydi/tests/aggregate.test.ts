@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { totalsByState, verdict, windowStart } from "@/lib/aggregate";
-import { ruleCT, ruleFye, ruleOver } from "./fixtures";
+import { ruleCT, ruleExemptYearly, ruleFye, ruleOver } from "./fixtures";
 
 describe("totalsByState", () => {
   const today = "2026-12-11";
@@ -34,5 +34,9 @@ describe("verdict", () => {
     expect(verdict(1, ruleFye)).toBe("register"); // no size exemption
     expect(verdict(1, undefined)).toBe("no-rule");
     expect(verdict(0, ruleCT, 0)).toBe("none");
+  });
+  it("Ö2: below the limit but an exemption filing is required", () => {
+    expect(verdict(100, ruleExemptYearly)).toBe("below-filing");
+    expect(verdict(25_000_00, ruleExemptYearly)).toBe("register");
   });
 });

@@ -9,6 +9,15 @@ describe("parseDonationDate", () => {
     expect(parseDonationDate("3/5/2026")).toBe("2026-03-05");
     expect(parseDonationDate("12/31/2025 11:59 PM")).toBe("2025-12-31");
   });
+  it("reads month-name dates (Y3)", () => {
+    expect(parseDonationDate("Nov 3, 2026")).toBe("2026-11-03");
+    expect(parseDonationDate("November 3, 2026 2:15 PM")).toBe("2026-11-03");
+    expect(parseDonationDate("Sept 30 2026")).toBe("2026-09-30");
+    expect(parseDonationDate("3 Nov 2026")).toBe("2026-11-03");
+    expect(parseDonationDate("03-Nov-2026")).toBe("2026-11-03");
+    expect(parseDonationDate("Feb 30, 2026")).toBeNull();
+    expect(parseDonationDate("Foo 3, 2026")).toBeNull();
+  });
   it("rejects invalid dates", () => {
     expect(parseDonationDate("13/1/2026")).toBeNull();
     expect(parseDonationDate("2026-02-30")).toBeNull();

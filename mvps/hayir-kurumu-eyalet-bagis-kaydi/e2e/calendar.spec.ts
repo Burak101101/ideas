@@ -38,3 +38,32 @@ test("with a fiscal year end set, Connecticut uses its 11-months-after-FYE rule"
   await expect(overdue).not.toContainText("approx.");
   await expect(overdue).toContainText("Estimated late fee: $25 (1 month × $25)");
 });
+
+test("Ö1: with FYE December, an early Connecticut filing is not overdue", async ({ page }) => {
+  await open(page);
+  await page.getByLabel("Fiscal year ends in").selectOption({ label: "December" });
+  await register(page, "Connecticut", "2026-03-15");
+  await expect(page.getByRole("region", { name: "Overdue" })).toHaveCount(0);
+  const later = page.getByRole("region", { name: "Later" });
+  await expect(later).toContainText("Connecticut");
+  await expect(later).toContainText("30 Nov 2027");
+  const card = page.getByRole("listitem", { name: "Connecticut", exact: true });
+  await expect(card.getByLabel("This filing was for the fiscal year ending")).toHaveValue("2025");
+
+  // Saying the filing was a late one for FY2024 makes the FY2025 report overdue.
+  await card.getByLabel("This filing was for the fiscal year ending").selectOption("2024");
+  const overdue = page.getByRole("region", { name: "Overdue" });
+  await expect(overdue).toContainText("30 Nov 2026");
+  await expect(overdue).toContainText("Estimated late fee: $25 (1 month × $25)");
+});
+
+test("Y2: future or very old filing dates get a message and are not scheduled", async ({ page }) => {
+  await open(page);
+  await register(page, "Connecticut", "2027-06-01");
+  const card = page.getByRole("listitem", { name: "Connecticut", exact: true });
+  await expect(card.getByRole("alert")).toContainText("in the future");
+  await expect(page.getByRole("region", { name: "Missing last filing date" })).toContainText("Connecticut");
+  await card.getByLabel("Last registration or renewal filed").fill("1999-01-01");
+  await expect(card.getByRole("alert")).toContainText("more than 10 years ago");
+  await expect(page.getByRole("region", { name: "Overdue" })).toHaveCount(0);
+});

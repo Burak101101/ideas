@@ -1,7 +1,7 @@
 import { addMonths } from "./dates";
 import { formatUsd } from "./money";
 import type { Rule } from "./rule-types";
-import { bucket, lateFeeEstimate, monthsLate, nextDue, type Bucket } from "./schedule";
+import { bucket, filingDateProblem, lateFeeEstimate, monthsLate, nextDue, type Bucket } from "./schedule";
 import { stateName } from "./states";
 import type { AppState } from "./types";
 import type { IcsEvent } from "./ics";
@@ -9,9 +9,14 @@ import type { IcsEvent } from "./ics";
 export type Renewal = {
   code: string;
   rule: Rule | undefined;
+  /** "registration" or an exemption filing below the size limit. */
+  kind: "registration" | "exemption";
   due: string | null;
   approximate: boolean;
-  bucket: Bucket | "missing";
+  /** missing = no usable last filing date; once = one-time exemption filing already made. */
+  bucket: Bucket | "missing" | "once";
+  /** Why the entered last filing date is not used. */
+  problem: string | null;
   monthsLate: number;
   lateFeeUsd: number | null;
 };
@@ -21,13 +26,18 @@ export function renewals(s: AppState, rules: Record<string, Rule>, today: string
   return Object.entries(s.registrations)
     .map(([code, reg]): Renewal => {
       const rule = rules[code];
-      const d = rule ? nextDue(rule, reg, s.fiscalYearEndMonth) : reg.lastFiled ? { date: addMonths(reg.lastFiled, 12), approximate: true } : null;
-      if (!d) return { code, rule, due: null, approximate: false, bucket: "missing", monthsLate: 0, lateFeeUsd: null };
+      const kind = reg.kind === "exemption" && rule?.exemptionFiling ? "exemption" : "registration";
+      const problem = filingDateProblem(reg.lastFiled, today);
+      const base = { code, rule, kind, problem, monthsLate: 0, lateFeeUsd: null } as const;
+      if (problem || !reg.lastFiled) return { ...base, due: null, approximate: false, bucket: "missing" };
+      if (kind === "exemption" && rule?.exemptionFiling?.repeat === "once") return { ...base, due: null, approximate: false, bucket: "once" };
+      const d = rule ? nextDue(rule, reg, s.fiscalYearEndMonth)! : { date: addMonths(reg.lastFiled, 12), approximate: true };
       const b = bucket(d.date, today);
       return {
-        code, rule, due: d.date, approximate: d.approximate, bucket: b,
+        ...base, due: d.date, approximate: d.approximate, bucket: b,
         monthsLate: monthsLate(d.date, today),
-        lateFeeUsd: b === "overdue" && rule ? lateFeeEstimate(rule, d.date, today) : null,
+        // Late fees in the rule table are for registrations; exemption filings only show the rule text.
+        lateFeeUsd: b === "overdue" && rule && kind === "registration" ? lateFeeEstimate(rule, d.date, today) : null,
       };
     })
     .sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999") || a.code.localeCompare(b.code));
@@ -38,6 +48,19 @@ export function icsEvents(list: Renewal[]): IcsEvent[] {
     .filter((r): r is Renewal & { due: string } => !!r.due)
     .map((r) => {
       const name = stateName(r.code);
+      if (r.kind === "exemption" && r.rule?.exemptionFiling)
+        return {
+          uid: `${r.code}-exemption-${r.due}@donor-state-register`,
+          date: r.due,
+          summary: `Charity exemption filing due: ${name}`,
+          description: [
+            `Exemption filing: ${r.rule.exemptionFiling.text}`,
+            r.approximate ? "Date is approximate (12 months after the last filing)." : "",
+            `If donations from ${name} reach the limit, register instead.`,
+            `Official source: ${r.rule.exemptionFiling.sourceUrl}`,
+          ].filter(Boolean).join("\n"),
+          url: r.rule.exemptionFiling.sourceUrl,
+        };
       const parts = [
         r.rule ? `Documents: ${r.rule.documents.join("; ")}` : "No rule on file — check the state's requirements.",
         r.rule ? `Fee: ${r.rule.fee.text}` : "",

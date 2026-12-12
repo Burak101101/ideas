@@ -3,6 +3,10 @@ export type Donation = { date: string; cents: number; state: string };
 export type Registration = {
   /** Date of the last registration or renewal filing (YYYY-MM-DD); "" = not entered yet. */
   lastFiled: string;
+  /** What is tracked: a registration (default) or an exemption filing for a state below its limit. */
+  kind?: "exemption";
+  /** Calendar year in which the fiscal year covered by the last filing ended; absent = worked out from the filing date. */
+  fyCovered?: number;
 };
 
 export type AppState = {

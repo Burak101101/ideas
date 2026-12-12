@@ -19,6 +19,11 @@ export const RULES: Rule[] = [
     lateFee: { perMonthUsd: 25, text: "$25 for each month or part of a month late" },
     renewal: { kind: "after-fye", month: 11, day: "end" },
     renewalText: "Renew yearly, no later than 11 months after your fiscal year ends.",
+    exemptionFiling: {
+      repeat: "once",
+      text: "Claim the exemption once with the Department of Consumer Protection (no yearly renewal while you stay under the limit)",
+      sourceUrl: "https://cga.ct.gov/2025/pub/chap_419d.htm",
+    },
     documents: [
       "Renewal application with a financial report for the last fiscal year, certified by an officer",
       "Gross revenue $500,000–$1,000,000: CPA review or audit report",
@@ -54,6 +59,11 @@ export const RULES: Rule[] = [
     lateFee: { perMonthUsd: null, text: "No fixed late fee; the Attorney General may cancel the registration or seek civil penalties" },
     renewal: { kind: "after-fye", month: 5, day: 15 },
     renewalText: "Annual filing due on the 15th day of the 5th month after your fiscal year ends.",
+    exemptionFiling: {
+      repeat: "yearly",
+      text: "File the CHAR500 every year, claiming the exemption from the fee and financial reports",
+      sourceUrl: "https://pl.ag.ny.gov/sites/default/files/regulatory-documents/CHAR500_instructions_2020.pdf",
+    },
     documents: ["CHAR500 annual filing", "IRS Form 990 or 990-EZ (990-N not accepted)", "Revenue $250,000–$1,000,000: CPA review report", "Revenue over $1,000,000: CPA audit report"],
     sources: [
       { label: "Exemption (§172-a)", url: "https://www.nysenate.gov/legislation/laws/EXC/172-A" },
@@ -176,6 +186,11 @@ export const RULES: Rule[] = [
     lateFee: { perMonthUsd: null, text: "No monthly late fee — a lapsed registration must be filed again as an initial registration ($100)" },
     renewal: { kind: "after-fye", month: 5, day: 15 },
     renewalText: "Annual registration due on the 15th day of the 5th month after your fiscal year ends.",
+    exemptionFiling: {
+      repeat: "once",
+      text: "Apply for the exemption once ($10); the exemption letter stays in effect while you keep soliciting as described in the claim",
+      sourceUrl: "https://law.lis.virginia.gov/vacode/title57/chapter5/section57-60/",
+    },
     documents: ["Form 102 registration statement", "IRS Form 990, a CPA-opined financial statement, or a certified financial statement (990-N filers: treasurer-verified balance sheet and income statement)"],
     sources: [
       { label: "Code §57-49", url: "https://law.lis.virginia.gov/vacode/title57/chapter5/section57-49/" },
@@ -195,6 +210,11 @@ export const RULES: Rule[] = [
     lateFee: { perMonthUsd: null, text: "$25 per month or part of a month, charged once the update is 60 days late" },
     renewal: { kind: "after-fye", month: 6, day: "end" },
     renewalText: "Annual update due within 6 months after your fiscal year ends (current registrants are extended automatically to the 15th day of the 11th month).",
+    exemptionFiling: {
+      repeat: "yearly",
+      text: "File the Fund-Raising Notice every year instead of the Annual Update of Registration",
+      sourceUrl: "https://sos.maryland.gov/Charity/Pages/FAQ.aspx",
+    },
     documents: ["Annual Update of Registration", "Signed IRS 990 / 990-EZ / 990-PF (Schedule B not required)", "Contributions $400,000–$1M: CPA review; $1M or more: CPA audit"],
     sources: [
       { label: "FAQ", url: "https://sos.maryland.gov/Charity/Pages/FAQ.aspx" },

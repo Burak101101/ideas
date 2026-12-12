@@ -1,7 +1,7 @@
 
 export type IcsEvent = { uid: string; date: string; summary: string; description: string; url?: string };
 
-const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 const ymd = (d: string) => d.replace(/-/g, "");
 
 /** Fold a content line at 75 octets (RFC 5545 §3.1). */

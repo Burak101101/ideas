@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { icsEvents, lateFeeText, renewals } from "@/lib/calendar";
 import { buildIcs } from "@/lib/ics";
 import { emptyState } from "@/lib/storage";
-import { ruleCT, ruleFye } from "./fixtures";
+import { ruleCT, ruleExemptOnce, ruleExemptYearly, ruleFye } from "./fixtures";
 
 const rules = { CT: ruleCT, NY: ruleFye };
 const today = "2026-12-11";
@@ -35,5 +35,34 @@ describe("renewals", () => {
     expect(ev[0]).toMatchObject({ uid: "CT-2026-11-11@donor-state-register", summary: "Charity registration renewal due: Connecticut" });
     expect(ev[0].description).toContain("IRS Form 990");
     expect(buildIcs(ev, new Date()).match(/BEGIN:VEVENT/g)).toHaveLength(3);
+  });
+});
+
+describe("exemption filings (Ö2) and date checks (Y2)", () => {
+  const r = { CT: ruleCT, NY: ruleExemptYearly, VA: ruleExemptOnce };
+  const s = {
+    ...emptyState(), fiscalYearEndMonth: 12,
+    registrations: {
+      NY: { lastFiled: "2025-05-01", kind: "exemption" as const },
+      VA: { lastFiled: "2024-03-01", kind: "exemption" as const },
+      CT: { lastFiled: "2027-06-01" },
+    },
+  };
+  const list = renewals(s, r, today);
+  const by = (c: string) => list.find((x) => x.code === c)!;
+  it("yearly exemption filings follow the state's deadline without late-fee estimates", () => {
+    expect(by("NY")).toMatchObject({ kind: "exemption", due: "2026-05-15", bucket: "overdue", lateFeeUsd: null });
+  });
+  it("one-time exemption filings have no next date", () => {
+    expect(by("VA")).toMatchObject({ kind: "exemption", due: null, bucket: "once" });
+  });
+  it("an invalid last filing date is reported and not scheduled", () => {
+    expect(by("CT")).toMatchObject({ due: null, bucket: "missing", problem: expect.stringContaining("future") });
+  });
+  it("calendar events name the exemption filing", () => {
+    const ev = icsEvents(list);
+    expect(ev).toHaveLength(1);
+    expect(ev[0].summary).toBe("Charity exemption filing due: New York");
+    expect(ev[0].description).toContain("File the yearly exemption form");
   });
 });

@@ -4,10 +4,26 @@ import type { Registration } from "./types";
 
 export type Due = { date: string; approximate: boolean };
 
+/** Year of the latest fiscal year end (last day of fyeMonth) strictly before the filing date. */
+export function coveredFyYear(lastFiled: string, fyeMonth: number) {
+  const y = Number(lastFiled.slice(0, 4));
+  const end = iso(y, fyeMonth, daysInMonth(y, fyeMonth));
+  return end < lastFiled ? y : y - 1;
+}
+
+/** Why a last-filing date cannot be used, or null. */
+export function filingDateProblem(d: string, today: string): string | null {
+  if (!d) return null;
+  if (d > today) return "The date is in the future — enter the day the filing was actually sent.";
+  if (d < addMonths(today, -120)) return "The date is more than 10 years ago — check it.";
+  return null;
+}
+
 /**
  * Next renewal due date after the last filing.
  * - Anniversary rules: last filing + 12 months.
- * - Fiscal-year rules with a known fiscal year end: the yearly deadline (FYE + N months) closest to the anniversary.
+ * - Fiscal-year rules with a known fiscal year end: the filing is taken to cover the latest fiscal year that ended before it
+ *   (or the year the user picked, up to 2 years earlier); the next due date is the deadline for the fiscal year after that.
  * - Fiscal-year rules without a fiscal year end: anniversary, flagged approximate.
  */
 export function nextDue(rule: Rule, reg: Registration | undefined, fyeMonth: number): Due | null {
@@ -16,13 +32,9 @@ export function nextDue(rule: Rule, reg: Registration | undefined, fyeMonth: num
   const r = rule.renewal;
   if (r.kind === "anniversary") return { date: anniversary, approximate: false };
   if (r.kind === "unknown" || !(fyeMonth >= 1 && fyeMonth <= 12)) return { date: anniversary, approximate: true };
-  const y0 = Number(anniversary.slice(0, 4));
-  let best = "";
-  for (let y = y0 - 2; y <= y0 + 1; y++) {
-    const due = fyeDeadline(y, fyeMonth, r.month, r.day);
-    if (!best || Math.abs(daysBetween(anniversary, due)) < Math.abs(daysBetween(anniversary, best))) best = due;
-  }
-  return { date: best, approximate: false };
+  const auto = coveredFyYear(reg.lastFiled, fyeMonth);
+  const fy = reg.fyCovered !== undefined && reg.fyCovered <= auto && reg.fyCovered >= auto - 2 ? reg.fyCovered : auto;
+  return { date: fyeDeadline(fy + 1, fyeMonth, r.month, r.day), approximate: false };
 }
 
 /** Deadline for the fiscal year ending in (fyeYear, fyeMonth): the `month`-th month after it, on `day` (or its last day). */

@@ -17,7 +17,7 @@ test("example CSV: mapped columns give correct totals, counts and statuses per s
   const ct = await stateRow(page, "Connecticut");
   expect(ct.slice(0, 3)).toEqual(["$52,500.00", "10", "Registration recommended"]);
   const ny = await stateRow(page, "New York");
-  expect(ny.slice(0, 3)).toEqual(["$12,000.00", "8", "Below threshold"]);
+  expect(ny.slice(0, 3)).toEqual(["$12,000.00", "8", "Below threshold — exemption filing required"]);
   const tx = await stateRow(page, "Texas");
   expect(tx.slice(0, 3)).toEqual(["$3,000.00", "4", "Not in rule table"]);
   await expect(page.getByRole("region", { name: "2. Where do your donors live?" })).toContainText("1 older or future-dated donations are not counted");

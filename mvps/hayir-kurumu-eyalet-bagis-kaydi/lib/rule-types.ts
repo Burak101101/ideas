@@ -22,6 +22,11 @@ export type Rule = {
   renewal: Renewal;
   renewalText: string;
   documents: string[];
+  /**
+   * Filing still required below the size limit (exemption claim / notice). repeat: "yearly" follows the same deadline as `renewal`;
+   * "once" = filed once, no renewal. Absent = nothing to file below the limit.
+   */
+  exemptionFiling?: { text: string; repeat: "yearly" | "once"; sourceUrl: string };
   /** Extra official pages backing the numbers. */
   sources: { label: string; url: string }[];
 };

@@ -17,6 +17,11 @@ describe("rule table", () => {
       if (r.renewal.kind === "after-fye") expect(r.renewal.month).toBeGreaterThanOrEqual(1);
     }
   });
+  it("Ö2: states that need a filing below the limit say so, with a source", () => {
+    const ex = Object.fromEntries(RULES.filter((r) => r.exemptionFiling).map((r) => [r.code, r.exemptionFiling!.repeat]));
+    expect(ex).toEqual({ CT: "once", NY: "yearly", MD: "yearly", VA: "once" });
+    for (const r of RULES) if (r.exemptionFiling) expect(r.exemptionFiling.sourceUrl).toMatch(/^https:\/\//);
+  });
   it("Connecticut: $50 fee, $25/month late fee, 11 months after FYE", () => {
     const ct = RULES_BY_CODE.CT;
     expect(ct.fee.renewalUsd).toBe(50);
@@ -42,6 +47,6 @@ describe("example file", () => {
       { state: "NY", cents: 12_000_00, count: 8 },
       { state: "TX", cents: 3_000_00, count: 4 },
     ]);
-    expect(totals.map((t) => verdict(t.cents, RULES_BY_CODE[t.state], t.count))).toEqual(["register", "below", "no-rule"]);
+    expect(totals.map((t) => verdict(t.cents, RULES_BY_CODE[t.state], t.count))).toEqual(["register", "below-filing", "no-rule"]);
   });
 });

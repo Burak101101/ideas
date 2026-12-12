@@ -11,12 +11,17 @@ type Obj = Record<string, unknown>;
 const isObj = (x: unknown): x is Obj => !!x && typeof x === "object" && !Array.isArray(x);
 const state = (x: unknown): x is string => typeof x === "string" && x in US_STATES;
 
+const validReg = (r: Obj) =>
+  (r.lastFiled === "" || isIsoDate(r.lastFiled)) &&
+  (r.kind === undefined || r.kind === "exemption") &&
+  (r.fyCovered === undefined || (Number.isInteger(r.fyCovered) && (r.fyCovered as number) >= 1900 && (r.fyCovered as number) <= 2200));
+
 export function isState(x: unknown): x is AppState {
   if (!isObj(x)) return false;
   if (!Array.isArray(x.donations) || !x.donations.every((d) => isObj(d) && isIsoDate(d.date) && Number.isSafeInteger(d.cents) && (d.cents as number) > 0 && state(d.state)))
     return false;
   if (typeof x.sourceFile !== "string") return false;
-  if (!isObj(x.registrations) || !Object.entries(x.registrations).every(([k, r]) => state(k) && isObj(r) && (r.lastFiled === "" || isIsoDate(r.lastFiled))))
+  if (!isObj(x.registrations) || !Object.entries(x.registrations).every(([k, r]) => state(k) && isObj(r) && validReg(r)))
     return false;
   if (!Number.isInteger(x.fiscalYearEndMonth) || (x.fiscalYearEndMonth as number) < 0 || (x.fiscalYearEndMonth as number) > 12) return false;
   return true;
@@ -26,7 +31,11 @@ export function isState(x: unknown): x is AppState {
 const clean = (s: AppState): AppState => ({
   donations: s.donations.map(({ date, cents, state }) => ({ date, cents, state })),
   sourceFile: s.sourceFile,
-  registrations: Object.fromEntries(Object.entries(s.registrations).map(([k, r]) => [k, { lastFiled: r.lastFiled }])),
+  registrations: Object.fromEntries(Object.entries(s.registrations).map(([k, r]) => [k, {
+    lastFiled: r.lastFiled,
+    ...(r.kind ? { kind: r.kind } : {}),
+    ...(r.fyCovered !== undefined ? { fyCovered: r.fyCovered } : {}),
+  }])),
   fiscalYearEndMonth: s.fiscalYearEndMonth,
 });
 
