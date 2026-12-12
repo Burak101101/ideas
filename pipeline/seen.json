@@ -234,6 +234,16 @@
       "slug": "ortak-mulk-ceyreklik-gelir-payi",
       "summary": "İngiltere'de kiralık mülkü ortak sahip olan ev sahipleri MTD kapsamında her ortak için ayrı çeyreklik gelir payı bildirmek zorunda; kaydı tek ortak tuttuğu ve yazılımlar mülkü tek varlık saydığı için payları her çeyrek elle bölüyorlar.",
       "date": "2026-12-11"
+    },
+    {
+      "slug": "elle-yenilenen-sertifika-takvimi",
+      "summary": "ACME desteklemeyen cihazlarda TLS sertifikasını elle yenileyen küçük BT ekipleri/MSP'ler, 200→100→47 günlük ömür kısalmasıyla artan yenileme, yeniden doğrulama ve cihaz bazlı kurulum işini takip edemiyor.",
+      "date": "2026-12-12"
+    },
+    {
+      "slug": "tedarikci-karbon-veri-talebi",
+      "summary": "Büyük müşterilere satan küçük tedarikçiler her müşteriden farklı formatta gelen karbon/sürdürülebilirlik veri anketlerini tek veri setinden yanıtlayamıyor, VSME ötesi talepleri ayıramıyor ve sözleşme kaybı riski yaşıyor.",
+      "date": "2026-12-12"
     }
   ]
 }
