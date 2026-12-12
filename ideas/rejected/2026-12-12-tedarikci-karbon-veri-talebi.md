@@ -3,6 +3,7 @@ slug: tedarikci-karbon-veri-talebi
 found: 2026-12-12
 category: green-tech
 source: auto
+score: 2.67
 ---
 # Küçük tedarikçilere gelen farklı formatlı karbon/sürdürülebilirlik veri talepleri
 
@@ -27,3 +28,15 @@ Büyük şirketlere ürün/hizmet satan 10–250 çalışanlı tedarikçiler (im
 - Danışmanlar ve tablolar — her talep için elle yeniden çalışma.
 
 Çözüm fikri (kendi tasarımımız): tedarikçi yılda bir kez VSME temel modülüne uygun veri setini (enerji, yakıt, harcama tabanlı Scope 3 tahmini, çalışan sayısı vb.) girer → müşteriden gelen anket (Excel/CSV soru listesi) yüklenir, sorular bu veri setine eşlenir, cevaplanabilenler otomatik doldurulur, VSME kapsamı dışında kalan sorular "reddetme hakkı" notuyla işaretlenir → müşteri başına talep, son tarih ve gönderilen yanıt geçmişi tek panelde.
+
+## Değerlendirme (2026-12-12)
+| Kriter | Puan | Gerekçe + kaynak |
+|---|---|---|
+| talep | 3 | TrustMRR `green-tech`: 31 toplam, 5 ≥$2K gelir (oran %16.1) ama mutlak sayı çok düşük ve ≥$2K MRR olan 0 (`pipeline/logs/2026-12-12-trustmrr.md`). Sorun kanıtları rapor düzeyinde güçlü (ACCA, BDO), doğrudan kullanıcı şikâyeti yok. |
+| büyüme | 3 | Müşteri sözleşmelerinde emisyon verisi talebi artıyor (BDO, dosyada), ancak Omnibus I 1.000 çalışan altı tedarikçilere VSME ötesi talepleri reddetme hakkı vererek talep hacmini sınırlıyor (https://hayot-expertise.fr/en/blog/esg-questionnaire-client-pme-supplier-how-to, ikincil kaynak). |
+| rekabet | 2 | Ücretsiz ve cevapları sonraki anketlere önceden dolduran tedarikçi anketi var (https://ecovadis.com/solutions/vitals/); çok sayıda KOBİ karbon hesaplayıcısı ve tedarikçi anket platformu (https://www.gep.com/blog/strategy/supplier-esg-assessments-questionnaires-scoring). |
+| farklılaşma | 3 | Farklı formatlı anketi tek veri setine eşleme + VSME dışı soruları işaretleme fikri somut ama eşleme kalitesi belirsiz. |
+| dağıtım | 2 | Hedef kitle sektörlere dağınık, sürdürülebilirlik sorumlusu yok; ortak topluluk/kanal belirgin değil (yorum). |
+| yapılabilirlik | 3 | Serbest metinli anket sorularını veri alanlarına güvenilir eşlemek ücretli dil modeli API'si olmadan zor; elle eşleme ile yapılabilir ama değer düşer. |
+
+**Ortalama:** 2.67 — **Karar:** kaldı
