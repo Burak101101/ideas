@@ -244,6 +244,21 @@
       "slug": "tedarikci-karbon-veri-talebi",
       "summary": "Büyük müşterilere satan küçük tedarikçiler her müşteriden farklı formatta gelen karbon/sürdürülebilirlik veri anketlerini tek veri setinden yanıtlayamıyor, VSME ötesi talepleri ayıramıyor ve sözleşme kaybı riski yaşıyor.",
       "date": "2026-12-12"
+    },
+    {
+      "slug": "aba-yetki-birimi-takibi",
+      "summary": "Küçük ABA klinikleri hizmet kodu bazlı sigorta yetki birimlerini ve bitiş tarihlerini takvimden kopuk tablolarda izlediği için yetkisiz verilen seansları faturalayamıyor.",
+      "date": "2026-12-13"
+    },
+    {
+      "slug": "kres-devlet-destegi-mutabakati",
+      "summary": "Devlet çocuk bakım desteği alan küçük/evde kreşler devam kaydı, onaylı saat, veli payı ve eyalet ödemesini her ay elle eşleştiriyor; farkları bulamıyor ve denetimde geri ödeme riskine giriyor.",
+      "date": "2026-12-13"
+    },
+    {
+      "slug": "ceviri-eslesme-indirimi-faturasi",
+      "summary": "Çok ajanslı serbest çevirmenler her ajansın farklı bulanık eşleşme indirim tablosunu CAT analiz raporlarına Excel'de elle uygulayarak faturalıyor.",
+      "date": "2026-12-13"
     }
   ]
 }
