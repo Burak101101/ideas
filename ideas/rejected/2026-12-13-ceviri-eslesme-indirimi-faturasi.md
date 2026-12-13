@@ -3,6 +3,7 @@ slug: ceviri-eslesme-indirimi-faturasi
 found: 2026-12-13
 category: productivity
 source: auto
+score: 3.17
 ---
 # Serbest çevirmenlerin eşleşme indirimli fatura hesabı
 
@@ -24,3 +25,15 @@ Birden çok ajansla çalışan serbest çevirmenler her ajansın farklı "bulan�
 - Genel faturalama/zaman takip araçları — CAT analizi içe aktaramıyor.
 - Ücretsiz çevrimiçi hesaplayıcılar — elle giriş, sabit bantlar, müşteri bazında şema yok.
 - Fırsat: analiz dosyasını sürükle-bırak, müşteri bazında indirim şeması, ajansın hesabıyla karşılaştırma ve fatura satırı çıktısı veren web aracı.
+
+## Değerlendirme (2026-12-13)
+| Kriter | Puan | Gerekçe + kaynak |
+|---|---|---|
+| talep | 2 | TrustMRR `productivity`: 4007 toplam, 268 ≥$2K gelir, oran %6.7 (orta-zayıf; çok kalabalık ve genel kategori, `pipeline/logs/2026-12-13-trustmrr.md`). Fikirdeki tüm kanıtlar 2009–2018 forum başlıkları ve hiçbiri doğrulanmadı; güncel şikâyet kanıtı veri yok. |
+| büyüme | 2 | Genel çeviri pazarı büyüyor (2026 ≈ 65 milyar $, %8.4 YBBO — https://www.mordorintelligence.com/industry-reports/translation-services-market) ama hedef kitle olan serbest çevirmenler daralıyor: Aralık 2025 çalışması işin daha düşük ücretli post-editing'e kaydığını, yalnızca %57'nin serbest çalışmadan yeterli kazandığını söylüyor (https://research.dial.uclouvain.be/bitstreams/149e7a5a-6761-4c67-82e2-215b5fef51da/download). MT ile bulanık eşleşme indirim modeli de anlamını yitiriyor. |
+| rekabet | 3 | Masaüstü çevirmen iş yönetimi yazılımları ve ücretsiz hesaplayıcılar var (fikir dosyasındaki kaynaklar); doymuş değil ama boş da değil. |
+| farklılaşma | 4 | Çoklu CAT formatı içe aktarma + müşteri bazında indirim şeması + ajans hesabıyla karşılaştırma, mevcut ücretsiz hesaplayıcıların belgelenen eksiklerine somut cevap (https://community.rws.com/product-groups/trados-portfolio/business-manager/w/wiki/4825/importing-analysis-data-from-cat-tools). |
+| dağıtım | 4 | Çevirmenler ProZ gibi büyük forumlarda toplanıyor; "fuzzy match calculator" türü aramalar SEO ile hedeflenebilir (https://www.proz.com/forum/money_matters/361382-free_tm_match_calculator_online.html). |
+| yapılabilirlik | 4 | Tarayıcıda analiz dosyası (CSV/XML) ayrıştırma ve hesaplama; harici ücretli API yok. Risk: gerçek CAT rapor örneklerine erişim. |
+
+**Ortalama:** 3.17 — **Karar:** kaldı
