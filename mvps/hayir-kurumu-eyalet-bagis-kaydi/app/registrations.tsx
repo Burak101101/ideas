@@ -2,7 +2,8 @@
 import { renewals } from "@/lib/calendar";
 import { formatDate, monthName } from "@/lib/dates";
 import { RULES_BY_CODE } from "@/lib/rules";
-import { coveredFyYear } from "@/lib/schedule";
+import { formatUsd } from "@/lib/money";
+import { coveredFyYear, filedSoonAfterFye } from "@/lib/schedule";
 import { stateName } from "@/lib/states";
 import type { AppState } from "@/lib/types";
 import type { Update } from "./page";
@@ -47,7 +48,7 @@ export function Registrations({ state, update, today }: { state: AppState; updat
               const rule = r.rule;
               const reg = state.registrations[r.code];
               const ex = r.kind === "exemption" ? rule?.exemptionFiling : undefined;
-              const fyRule = rule?.renewal.kind === "after-fye" && state.fiscalYearEndMonth > 0 && reg?.lastFiled && !r.problem && r.bucket !== "once";
+              const fyRule = rule?.renewal.kind === "after-fye" && state.fiscalYearEndMonth > 0 && reg?.lastFiled && !r.problem && r.bucket !== "once" && r.bucket !== "register";
               const autoFy = fyRule ? coveredFyYear(reg.lastFiled, state.fiscalYearEndMonth) : 0;
               return (
                 <li key={r.code} aria-label={name} className="space-y-2 rounded-lg border border-line p-3 text-sm">
@@ -71,9 +72,19 @@ export function Registrations({ state, update, today }: { state: AppState; updat
                           <option key={y} value={y}>{monthName(state.fiscalYearEndMonth)} {y}{y === autoFy ? " (latest before the filing)" : " (filed late)"}</option>
                         ))}
                       </select>
+                      {filedSoonAfterFye(reg.lastFiled, state.fiscalYearEndMonth) && (reg.fyCovered ?? autoFy) === autoFy && (
+                        <p className="mt-1 text-ochre">Filed within 3 months of your fiscal year end. If this was the return for the year before, pick it here — otherwise the next date will be a year late.</p>
+                      )}
                     </div>
                   )}
-                  {r.bucket === "once" ? (
+                  {r.bucket === "register" && (
+                    <div role="alert" className="rounded-md border border-clay bg-clay-soft p-2 text-clay">
+                      <p><strong>Over the limit — register now.</strong> Donations from {name} in the last 12 months:{" "}
+                        {formatUsd(r.overLimitCents ?? 0, { whole: true })}. The exemption covers only {rule?.threshold?.text}.</p>
+                      <p className="mt-1">Tick &ldquo;Registered&rdquo; in the table above once you have filed the registration.</p>
+                    </div>
+                  )}
+                  {r.bucket === "register" ? null : r.bucket === "once" ? (
                     <p><strong>One-time filing — no yearly renewal.</strong> Register if donations from {name} reach the limit.</p>
                   ) : (
                     <p>

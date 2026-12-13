@@ -10,6 +10,7 @@ import { downloadText } from "./download";
 import { btn, card, h2 } from "./ui";
 
 const GROUPS = [
+  { key: "register", title: "Action needed — register", tone: "border-clay bg-clay-soft" },
   { key: "overdue", title: "Overdue", tone: "border-clay bg-clay-soft" },
   { key: "soon", title: "Due within 90 days", tone: "border-ochre bg-ochre-soft" },
   { key: "later", title: "Later", tone: "border-line bg-white" },
@@ -24,14 +25,17 @@ function Item({ r, today }: { r: Renewal; today: string }) {
     <li className="space-y-1 py-2 text-sm">
       <div className="flex flex-wrap justify-between gap-2">
         <span className="font-medium">{name}{r.kind === "exemption" && <span className="font-normal text-ink/70"> (exemption filing)</span>}</span>
-        {r.due && <span className="tabular-nums">{formatDate(r.due)}{r.approximate && " (approx.)"}</span>}
+        {r.due && r.bucket !== "register" && <span className="tabular-nums">{formatDate(r.due)}{r.approximate && " (approx.)"}</span>}
       </div>
+      {r.bucket === "register" && <p className="font-medium text-clay">
+        Donations from {name} in the last 12 months: {formatUsd(r.overLimitCents ?? 0, { whole: true })} — over the exemption limit
+        ({r.rule?.threshold?.text}). Register with the state now.</p>}
       {r.due && r.bucket === "overdue" && <p className="text-clay">{daysBetween(r.due, today)} days late.{" "}
         {fee ? <>Estimated late fee: <strong>{fee}</strong></> : r.rule && r.kind === "registration" ? <>Late fee: {r.rule.lateFee.text}</> : null}</p>}
       {r.due && r.bucket === "soon" && <p>In {daysBetween(today, r.due)} days.{r.kind === "registration" && r.rule?.fee.renewalUsd != null && <> Renewal fee about {formatUsd(r.rule.fee.renewalUsd * 100, { whole: true })}.</>}</p>}
       {r.problem && <p className="text-clay">{r.problem}</p>}
-      {r.kind === "exemption" && r.rule?.exemptionFiling && <p className="text-ink/70">{r.rule.exemptionFiling.text}.</p>}
-      {r.kind === "registration" && r.rule && r.bucket !== "missing" && <p className="text-ink/70">Bring: {r.rule.documents.join("; ")}</p>}
+      {r.kind === "exemption" && r.bucket !== "register" && r.rule?.exemptionFiling && <p className="text-ink/70">{r.rule.exemptionFiling.text}.</p>}
+      {(r.kind === "registration" || r.bucket === "register") && r.rule && r.bucket !== "missing" && <p className="text-ink/70">Bring: {r.rule.documents.join("; ")}</p>}
     </li>
   );
 }

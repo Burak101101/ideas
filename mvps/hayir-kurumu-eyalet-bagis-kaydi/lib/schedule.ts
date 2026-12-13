@@ -11,6 +11,13 @@ export function coveredFyYear(lastFiled: string, fyeMonth: number) {
   return end < lastFiled ? y : y - 1;
 }
 
+/** True when the filing came within 3 months after a fiscal year end — it may be a late filing for the year before. */
+export function filedSoonAfterFye(lastFiled: string, fyeMonth: number) {
+  if (!(fyeMonth >= 1 && fyeMonth <= 12) || !lastFiled) return false;
+  const y = coveredFyYear(lastFiled, fyeMonth);
+  return lastFiled <= addMonths(iso(y, fyeMonth, daysInMonth(y, fyeMonth)), 3);
+}
+
 /** Why a last-filing date cannot be used, or null. */
 export function filingDateProblem(d: string, today: string): string | null {
   if (!d) return null;

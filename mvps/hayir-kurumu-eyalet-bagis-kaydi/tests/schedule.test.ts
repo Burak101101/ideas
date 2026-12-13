@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addMonths } from "@/lib/dates";
-import { bucket, coveredFyYear, filingDateProblem, fyeDeadline, lateFeeEstimate, monthsLate, nextDue } from "@/lib/schedule";
+import { bucket, coveredFyYear, filedSoonAfterFye, filingDateProblem, fyeDeadline, lateFeeEstimate, monthsLate, nextDue } from "@/lib/schedule";
 import { ruleCT, ruleFye, ruleUnknown } from "./fixtures";
 
 const today = "2026-12-11";
@@ -82,5 +82,18 @@ describe("bucket and late fees", () => {
     expect(bucket("2027-03-11", today)).toBe("soon"); // 90 days
     expect(bucket("2027-03-12", today)).toBe("later");
     expect(monthsLate("2026-12-11", today)).toBe(0);
+  });
+});
+
+describe("filedSoonAfterFye (Y1, 2026-12-12)", () => {
+  it("is true within 3 months after the fiscal year end", () => {
+    expect(filedSoonAfterFye("2026-08-01", 6)).toBe(true);
+    expect(filedSoonAfterFye("2026-09-30", 6)).toBe(true);
+    expect(filedSoonAfterFye("2026-03-15", 12)).toBe(true);
+  });
+  it("is false later in the year or without a fiscal year end", () => {
+    expect(filedSoonAfterFye("2026-10-01", 6)).toBe(false);
+    expect(filedSoonAfterFye("2026-04-01", 12)).toBe(false);
+    expect(filedSoonAfterFye("2026-08-01", 0)).toBe(false);
   });
 });

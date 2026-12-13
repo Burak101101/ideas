@@ -54,3 +54,38 @@ test("Y3: month-name dates like \"Nov 3, 2026\" import", async ({ page }) => {
   await confirmImport(page);
   await expect(page.getByRole("status")).toContainText("Imported 2 donations");
 });
+
+test("Ö1 (12-12): an exemption tracked in a state over its limit asks for registration", async ({ page }) => {
+  await open(page);
+  await uploadCsv(page, EXAMPLE, "example-donations.csv");
+  await confirmImport(page);
+  await page.getByRole("checkbox", { name: "Track exemption filing in Connecticut" }).check();
+  const card = page.getByRole("listitem", { name: "Connecticut", exact: true });
+  await card.getByLabel("Exemption filed on").fill("2024-05-01");
+  await expect(card.getByRole("alert")).toContainText("Over the limit — register now.");
+  await expect(card.getByRole("alert")).toContainText("$52,500");
+  await expect(card).not.toContainText("One-time filing");
+  await expect(page.getByRole("region", { name: "One-time exemption filings done" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Action needed — register" })).toContainText("Connecticut");
+
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download .ics" }).click()]);
+  const text = readFileSync((await dl.path())!, "utf8");
+  expect(text).toContain("SUMMARY:Charity registration needed: Connecticut");
+  expect(text).toContain("DTSTART;VALUE=DATE:20261211");
+
+  // Registering clears the warning.
+  await page.getByRole("checkbox", { name: "Registered in Connecticut" }).check();
+  await expect(page.getByRole("region", { name: "Action needed — register" })).toHaveCount(0);
+});
+
+test("Y1 (12-12): a filing soon after the fiscal year end suggests checking the fiscal year", async ({ page }) => {
+  await open(page);
+  await page.getByLabel("Fiscal year ends in").selectOption({ label: "June" });
+  await page.getByRole("checkbox", { name: "Registered in Connecticut" }).check();
+  const card = page.getByRole("listitem", { name: "Connecticut", exact: true });
+  await card.getByLabel("Last registration or renewal filed").fill("2026-08-01");
+  await expect(card).toContainText("Filed within 3 months of your fiscal year end");
+  await card.getByLabel("This filing was for the fiscal year ending").selectOption({ label: "June 2025 (filed late)" });
+  await expect(card).not.toContainText("Filed within 3 months");
+  await expect(card).toContainText("Next renewal: 31 May 2027");
+});

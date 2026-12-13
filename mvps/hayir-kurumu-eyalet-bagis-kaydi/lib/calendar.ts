@@ -1,3 +1,4 @@
+import { totalsByState, verdict } from "./aggregate";
 import { addMonths } from "./dates";
 import { formatUsd } from "./money";
 import type { Rule } from "./rule-types";
@@ -13,8 +14,11 @@ export type Renewal = {
   kind: "registration" | "exemption";
   due: string | null;
   approximate: boolean;
-  /** missing = no usable last filing date; once = one-time exemption filing already made. */
-  bucket: Bucket | "missing" | "once";
+  /** missing = no usable last filing date; once = one-time exemption filing already made;
+   *  register = an exemption is tracked but donations from the state are over its limit. */
+  bucket: Bucket | "missing" | "once" | "register";
+  /** Last-12-month donations (cents) when an exemption is tracked but the state's limit is passed; otherwise null. */
+  overLimitCents: number | null;
   /** Why the entered last filing date is not used. */
   problem: string | null;
   monthsLate: number;
@@ -23,12 +27,17 @@ export type Renewal = {
 
 /** One entry per registered state, sorted by due date (missing dates last). */
 export function renewals(s: AppState, rules: Record<string, Rule>, today: string): Renewal[] {
+  const totals = new Map(totalsByState(s.donations, today).totals.map((t) => [t.state, t]));
   return Object.entries(s.registrations)
     .map(([code, reg]): Renewal => {
       const rule = rules[code];
       const kind = reg.kind === "exemption" && rule?.exemptionFiling ? "exemption" : "registration";
       const problem = filingDateProblem(reg.lastFiled, today);
-      const base = { code, rule, kind, problem, monthsLate: 0, lateFeeUsd: null } as const;
+      const base = { code, rule, kind, problem, monthsLate: 0, lateFeeUsd: null, overLimitCents: null } as const;
+      const t = totals.get(code);
+      // An exemption only holds while donations stay below the limit; past it the state wants a registration now.
+      if (kind === "exemption" && t && verdict(t.cents, rule, t.count) === "register")
+        return { ...base, overLimitCents: t.cents, due: today, approximate: false, bucket: "register" };
       if (problem || !reg.lastFiled) return { ...base, due: null, approximate: false, bucket: "missing" };
       if (kind === "exemption" && rule?.exemptionFiling?.repeat === "once") return { ...base, due: null, approximate: false, bucket: "once" };
       const d = rule ? nextDue(rule, reg, s.fiscalYearEndMonth)! : { date: addMonths(reg.lastFiled, 12), approximate: true };
@@ -48,6 +57,20 @@ export function icsEvents(list: Renewal[]): IcsEvent[] {
     .filter((r): r is Renewal & { due: string } => !!r.due)
     .map((r) => {
       const name = stateName(r.code);
+      if (r.bucket === "register" && r.rule)
+        return {
+          uid: `${r.code}-register-${r.due}@donor-state-register`,
+          date: r.due,
+          summary: `Charity registration needed: ${name}`,
+          description: [
+            `Donations from ${name} in the last 12 months: ${formatUsd(r.overLimitCents ?? 0, { whole: true })}.`,
+            `The exemption applies only to ${r.rule.threshold?.text ?? "organizations below the limit"} — register with the state.`,
+            `Documents: ${r.rule.documents.join("; ")}`,
+            `Fee: ${r.rule.fee.text}`,
+            `Official source: ${r.rule.sourceUrl}`,
+          ].join("\n"),
+          url: r.rule.sourceUrl,
+        };
       if (r.kind === "exemption" && r.rule?.exemptionFiling)
         return {
           uid: `${r.code}-exemption-${r.due}@donor-state-register`,
