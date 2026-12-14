@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// A TLS certificate that has to be replaced by hand on one or more devices.
+model Certificate {
+  id                  Int       @id @default(autoincrement())
+  commonName          String
+  expiresOn           String    // YYYY-MM-DD, expiry of the certificate currently in use
+  dcvOn               String?   // YYYY-MM-DD, last domain control validation
+  lifetimeRule        String    @default("auto") // "auto" | "200" | "100" | "47"
+  windowDays          Int       @default(30)     // renewal window before expiry
+  expectedFingerprint String    @default("")     // SHA-256, hex without separators, upper case
+  notes               String    @default("")
+  createdAt           DateTime  @default(now())
+  devices             Device[]
+  installations       Installation[]
+}
+
+/// A place where the certificate is installed manually.
+model Device {
+  id                Int          @id @default(autoincrement())
+  certificateId     Int
+  certificate       Certificate  @relation(fields: [certificateId], references: [id], onDelete: Cascade)
+  client            String
+  name              String
+  host              String       @default("")
+  port              Int          @default(443)
+  steps             String       @default("")
+  owner             String       @default("")
+  checkedAt         DateTime?
+  checkStatus       String?      // "match" | "stale" | "read" | "error"
+  checkNotAfter     String?      // YYYY-MM-DD
+  checkFingerprint  String?
+  checkSubject      String?
+  checkError        String?
+  createdAt         DateTime     @default(now())
+}
+
+/// One completed manual replacement (billable work). Snapshots survive device deletion.
+model Installation {
+  id            Int          @id @default(autoincrement())
+  certificateId Int
+  certificate   Certificate  @relation(fields: [certificateId], references: [id], onDelete: Cascade)
+  deviceId      Int?
+  cycle         String       // certificate expiresOn at the time of the renewal (YYYY-MM-DD)
+  installedOn   String       // YYYY-MM-DD
+  client        String
+  deviceName    String
+  endpoint      String       @default("")
+  commonName    String
+  owner         String       @default("")
+  createdAt     DateTime     @default(now())
+
+  @@unique([deviceId, cycle])
+  @@index([installedOn])
+}
