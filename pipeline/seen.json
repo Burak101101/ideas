@@ -259,6 +259,21 @@
       "slug": "ceviri-eslesme-indirimi-faturasi",
       "summary": "Çok ajanslı serbest çevirmenler her ajansın farklı bulanık eşleşme indirim tablosunu CAT analiz raporlarına Excel'de elle uygulayarak faturalıyor.",
       "date": "2026-12-13"
+    },
+    {
+      "slug": "alt-yuklenici-haciz-feragat-takibi",
+      "summary": "ABD'de küçük genel yükleniciler her hakediş döneminde alt yüklenici ve alt-alt tedarikçilerden doğru türde haciz feragatnamelerini tablo ve telefonla kovalıyor; eksik belgeyle ödeme haciz riski bırakıyor.",
+      "date": "2026-12-14"
+    },
+    {
+      "slug": "ozel-ders-paket-telafi-kredisi",
+      "summary": "Bağımsız müzik/özel ders öğretmenleri ön ödemeli paket bakiyesini ve iptal politikasına bağlı telafi kredilerini elle tuttuğu için fark edilmeden ücretsiz ders veriyor.",
+      "date": "2026-12-14"
+    },
+    {
+      "slug": "ciftlik-uyelik-kutusu-atlama-takibi",
+      "summary": "Haftalık sebze kutusu üyeliği satan küçük çiftlikler üyelerin atlama, tatil, teslim noktası ve takas isteklerini farklı kanallardan alıp tablolarla teslim listesine elle yansıtıyor.",
+      "date": "2026-12-14"
     }
   ]
 }
