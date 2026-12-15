@@ -274,6 +274,21 @@
       "slug": "ciftlik-uyelik-kutusu-atlama-takibi",
       "summary": "Haftalık sebze kutusu üyeliği satan küçük çiftlikler üyelerin atlama, tatil, teslim noktası ve takas isteklerini farklı kanallardan alıp tablolarla teslim listesine elle yansıtıyor.",
       "date": "2026-12-14"
+    },
+    {
+      "slug": "bahsis-havuzu-nitelikli-bahsis",
+      "summary": "ABD'li küçük restoranlar bahşiş havuzunu Excel'de dağıtıyor ve 2026 W-2'si için çalışan bazında nitelikli bahşiş (kod TP) ile meslek kodunu (TTOC) ayrı tutmakta zorlanıyor.",
+      "date": "2026-12-15"
+    },
+    {
+      "slug": "fizyoterapi-ilerleme-raporu-takibi",
+      "summary": "Küçük ABD fizik tedavi klinikleri Medicare'in 10 seansta bir ilerleme raporu ve 90 günlük plan yenileme sayaçlarını elle izliyor, kaçırılan rapor seans reddine yol açıyor.",
+      "date": "2026-12-15"
+    },
+    {
+      "slug": "gec-odeme-yasal-faiz-talebi",
+      "summary": "İngiltere'deki serbest çalışanlar geç ödenen B2B faturalarda yasal faiz ve sabit tazminatı hesaplayıp talep etmekle uğraşmadığı için bu alacaktan vazgeçiyor.",
+      "date": "2026-12-15"
     }
   ]
 }
