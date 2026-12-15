@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterInstallations, reportCsv } from "@/lib/report";
+import { filterInstallations, readFilter, reportCsv } from "@/lib/report";
 
 const rows = [
   { installedOn: "2026-12-01", client: "Acme", deviceName: "Printer", endpoint: "10.0.0.5:443", commonName: "print.acme.test", owner: "Ali", cycle: "2026-12-20" },
@@ -22,4 +22,16 @@ describe("report", () => {
     expect(lines[2]).toContain(`"'=cmd|calc"`);
     expect(lines[2]).toContain(`"Ayşe, Jr"`);
   });
+});
+
+describe("readFilter (review Y3)", () => {
+  it("falls back to this month and names the ignored parameters", () => {
+    const f = readFilter({ from: "garbage", to: "x", client: "Acme" }, "2026-12-14");
+    expect(f).toMatchObject({ client: "Acme", from: "2026-12-01", to: "2026-12-14", ignored: ["from", "to"] });
+  });
+  it("accepts valid dates and empty values silently", () => {
+    expect(readFilter({ from: "2026-11-01", to: "2026-11-30" }, "2026-12-14")).toMatchObject({ from: "2026-11-01", to: "2026-11-30", ignored: [] });
+    expect(readFilter({ from: "" }, "2026-12-14").ignored).toEqual([]);
+  });
+  it("rejects impossible calendar dates", () => expect(readFilter({ to: "2026-02-30" }, "2026-12-14").ignored).toEqual(["to"]));
 });

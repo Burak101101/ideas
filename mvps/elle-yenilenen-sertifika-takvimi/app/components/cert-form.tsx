@@ -11,11 +11,12 @@ export type CertValues = {
   dcvOn: string;
   lifetimeRule: string;
   windowDays: string;
-  expectedFingerprint: string;
+  currentFingerprint: string;
+  newFingerprint: string;
   notes: string;
 };
 
-export const EMPTY_CERT: CertValues = { commonName: "", expiresOn: "", dcvOn: "", lifetimeRule: "auto", windowDays: "30", expectedFingerprint: "", notes: "" };
+export const EMPTY_CERT: CertValues = { commonName: "", expiresOn: "", dcvOn: "", lifetimeRule: "auto", windowDays: "30", currentFingerprint: "", newFingerprint: "", notes: "" };
 
 export function CertForm({ action, initial, submit, name }: { action: (p: FormState, fd: FormData) => Promise<FormState>; initial: CertValues; submit: string; name: string }) {
   return (
@@ -51,8 +52,12 @@ export function CertForm({ action, initial, submit, name }: { action: (p: FormSt
               <input name="windowDays" type="number" min={1} max={180} required defaultValue={val("windowDays")} className={input} />
             </label>
             <label className={label}>
-              Expected SHA-256 fingerprint of the certificate to install (optional)
-              <input name="expectedFingerprint" defaultValue={val("expectedFingerprint")} placeholder="AB:CD:…" className={`${input} font-mono`} />
+              SHA-256 fingerprint of the certificate in use (optional)
+              <input name="currentFingerprint" defaultValue={val("currentFingerprint")} placeholder="AB:CD:…" className={`${input} font-mono`} />
+            </label>
+            <label className={label}>
+              SHA-256 fingerprint of the replacement certificate (optional, during renewal)
+              <input name="newFingerprint" defaultValue={val("newFingerprint")} placeholder="AB:CD:…" className={`${input} font-mono`} />
             </label>
             <label className={`${label} sm:col-span-2`}>
               Notes

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseCertForm, parseDeviceForm } from "@/lib/validate";
 
-const ok = { commonName: "vpn.acme.test", expiresOn: "2027-02-01", dcvOn: "2026-12-01", lifetimeRule: "auto", windowDays: "30", expectedFingerprint: "", notes: "" };
+const ok = { commonName: "vpn.acme.test", expiresOn: "2027-02-01", dcvOn: "2026-12-01", lifetimeRule: "auto", windowDays: "30", currentFingerprint: "", newFingerprint: "", notes: "" };
 
 describe("parseCertForm", () => {
   it("accepts a valid certificate", () => {
@@ -17,7 +17,10 @@ describe("parseCertForm", () => {
     expect(parseCertForm({ ...ok, commonName: " " }, "2026-12-14")).toMatchObject({ ok: false, error: expect.stringContaining("name") });
     expect(parseCertForm({ ...ok, expiresOn: "2027-02-30" }, "2026-12-14")).toMatchObject({ ok: false });
     expect(parseCertForm({ ...ok, windowDays: "0" }, "2026-12-14")).toMatchObject({ ok: false });
-    expect(parseCertForm({ ...ok, expectedFingerprint: "abc" }, "2026-12-14")).toMatchObject({ ok: false, error: expect.stringContaining("SHA-256") });
+    expect(parseCertForm({ ...ok, currentFingerprint: "abc" }, "2026-12-14")).toMatchObject({ ok: false, error: expect.stringContaining("SHA-256") });
+    expect(parseCertForm({ ...ok, newFingerprint: "abc" }, "2026-12-14")).toMatchObject({ ok: false, error: expect.stringContaining("SHA-256") });
+    expect(parseCertForm({ ...ok, currentFingerprint: "AB".repeat(32), newFingerprint: "ab".repeat(32) }, "2026-12-14")).toMatchObject({ ok: false, error: expect.stringContaining("differ") });
+    expect(parseCertForm({ ...ok, currentFingerprint: "AB".repeat(32), newFingerprint: "CD".repeat(32) }, "2026-12-14")).toMatchObject({ ok: true, data: { currentFingerprint: "AB".repeat(32), newFingerprint: "CD".repeat(32) } });
     expect(parseCertForm({ ...ok, lifetimeRule: "365" }, "2026-12-14")).toMatchObject({ ok: false });
   });
 });

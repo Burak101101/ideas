@@ -64,3 +64,31 @@ test("completing a renewal closes the window but keeps installations in the repo
   await page.goto(`/report?client=${encodeURIComponent(client)}&from=${addDays(TODAY, -5)}&to=${TODAY}`);
   await expect(page.getByTestId("report-count")).toContainText("1 replacement ·");
 });
+
+test("invalid report dates are reported, not silently replaced (review Y3)", async ({ page }) => {
+  await page.goto("/report?from=garbage&to=x");
+  await expect(page.getByRole("alert").filter({ hasText: "Ignored" })).toContainText("Ignored an invalid “From” and “To” date");
+  await expect(page.getByTestId("report-count")).toContainText(`${TODAY.slice(0, 8)}01 to ${TODAY}`);
+  await page.goto(`/report?from=${TODAY.slice(0, 8)}01&to=${TODAY}`);
+  await expect(page.getByRole("alert").filter({ hasText: "Ignored" })).toHaveCount(0);
+});
+
+test("tasks can be filtered by client", async ({ page }) => {
+  const cn = uniq("filter") + ".multi.test";
+  const a = uniq("Alpha");
+  const b = uniq("Beta");
+  await addCert(page, { cn, expires: addDays(TODAY, 15) });
+  await addDevice(page, { client: a, name: "Alpha firewall" });
+  await addDevice(page, { client: b, name: "Beta printer" });
+  await page.goto("/");
+  const filter = page.getByRole("form", { name: "Task filter" });
+  await filter.getByLabel("Client").selectOption(a);
+  await filter.getByRole("button", { name: "Filter" }).click();
+  await expect(page).toHaveURL(/client=/);
+  const sec = page.getByRole("region", { name: `Tasks for ${cn}` });
+  await expect(sec.getByText("Alpha firewall")).toBeVisible();
+  await expect(sec.getByText("Beta printer")).toHaveCount(0);
+  await expect(sec.getByTestId("remaining")).toHaveText("1 of 1 device remaining");
+  await expect(sec.getByText("Show all clients")).toBeVisible();
+  await expect(sec.getByRole("form", { name: `Complete renewal of ${cn}` })).toHaveCount(0);
+});

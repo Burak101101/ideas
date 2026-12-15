@@ -44,7 +44,8 @@ export default async function CertificatePage({ params, searchParams }: { params
             <span className="text-xs">(reusable at next renewal: {dcv.ageAtRenewal} of {dcv.limit} days)</span>
           )}
         </p>
-        {c.expectedFingerprint && <p className="mt-1 text-xs text-stone-600 break-all">Expected fingerprint: <span className="font-mono">{formatFingerprint(c.expectedFingerprint)}</span></p>}
+        {c.currentFingerprint && <p className="mt-1 text-xs text-stone-600 break-all">In use: <span className="font-mono">{formatFingerprint(c.currentFingerprint)}</span></p>}
+        {c.newFingerprint && <p className="mt-1 text-xs text-stone-600 break-all">Replacement: <span className="font-mono">{formatFingerprint(c.newFingerprint)}</span></p>}
         {added && <p role="status" className="mt-2 text-sm text-emerald-800">Certificate added. Now add the devices it is installed on.</p>}
       </div>
 
@@ -55,8 +56,8 @@ export default async function CertificatePage({ params, searchParams }: { params
           {c.devices.map((d) => (
             <li key={d.id} className="grid gap-3 py-3 md:grid-cols-[1.4fr_1fr]" data-testid={`device-${d.id}`}>
               <div className="min-w-0">
-                <p className="font-medium">
-                  {d.name} <span className="text-sm font-normal text-stone-500">· {d.client}</span>
+                <p className="font-medium break-words [overflow-wrap:anywhere]">
+                  {d.name} <span className="text-sm font-normal break-all text-stone-500">· {d.client}</span>
                 </p>
                 <p className="text-xs text-stone-600 break-all">
                   {showEndpoint(d.host, d.port) || "no host"} {d.owner && <>· owner {d.owner}</>}
@@ -83,7 +84,7 @@ export default async function CertificatePage({ params, searchParams }: { params
                   </form>
                 </div>
               </div>
-              <DeviceCheck d={checkInfo(d, c.expectedFingerprint)} />
+              <DeviceCheck d={checkInfo(d, c, today)} />
             </li>
           ))}
         </ul>
@@ -132,7 +133,7 @@ export default async function CertificatePage({ params, searchParams }: { params
           action={updateCert}
           name="Edit certificate"
           submit="Save certificate"
-          initial={{ id: c.id, commonName: c.commonName, expiresOn: c.expiresOn, dcvOn: c.dcvOn ?? "", lifetimeRule: c.lifetimeRule, windowDays: String(c.windowDays), expectedFingerprint: c.expectedFingerprint ? formatFingerprint(c.expectedFingerprint) : "", notes: c.notes }}
+          initial={{ id: c.id, commonName: c.commonName, expiresOn: c.expiresOn, dcvOn: c.dcvOn ?? "", lifetimeRule: c.lifetimeRule, windowDays: String(c.windowDays), currentFingerprint: c.currentFingerprint ? formatFingerprint(c.currentFingerprint) : "", newFingerprint: c.newFingerprint ? formatFingerprint(c.newFingerprint) : "", notes: c.notes }}
         />
         <form action={deleteCert} className="mt-4 border-t border-stone-100 pt-4">
           <input type="hidden" name="id" value={c.id} />

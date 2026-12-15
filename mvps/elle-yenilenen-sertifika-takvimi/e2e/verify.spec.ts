@@ -15,9 +15,9 @@ test("verify reads expiry and fingerprint from host:port and flags an old certif
     await expect(item.getByTestId("served-expiry")).toHaveText(served.notAfter);
     await expect(item.getByTestId("served-fingerprint")).toHaveText(served.fingerprint);
 
-    // set the expected fingerprint to what is served → match
+    // record what is served as the certificate in use → match (window not open)
     const f = page.getByRole("form", { name: "Edit certificate" });
-    await f.getByLabel("Expected SHA-256").fill(served.fingerprint);
+    await f.getByLabel("fingerprint of the certificate in use").fill(served.fingerprint);
     await f.getByRole("button", { name: "Save certificate" }).click();
     await expect(f.getByRole("status")).toContainText("Certificate saved.");
     await item.getByRole("button", { name: "Verify" }).click();

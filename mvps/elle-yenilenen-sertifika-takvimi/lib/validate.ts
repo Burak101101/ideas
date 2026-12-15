@@ -13,7 +13,8 @@ export type CertData = {
   dcvOn: string | null;
   lifetimeRule: LifetimeRule;
   windowDays: number;
-  expectedFingerprint: string;
+  currentFingerprint: string;
+  newFingerprint: string;
   notes: string;
 };
 
@@ -30,11 +31,14 @@ export function parseCertForm(f: Input, today: string): Result<CertData> {
   if (!isLifetimeRule(lifetimeRule)) return { ok: false, error: "Choose a lifetime rule." };
   const windowDays = Number(s(f.windowDays) || "30");
   if (!Number.isInteger(windowDays) || windowDays < 1 || windowDays > 180) return { ok: false, error: "Renewal window must be 1–180 days." };
-  const fp = normalizeFingerprint(s(f.expectedFingerprint));
-  if (fp === null) return { ok: false, error: "Expected fingerprint must be a SHA-256 fingerprint (64 hex characters)." };
+  const currentFingerprint = normalizeFingerprint(s(f.currentFingerprint));
+  if (currentFingerprint === null) return { ok: false, error: "Fingerprint of the certificate in use must be a SHA-256 fingerprint (64 hex characters)." };
+  const newFingerprint = normalizeFingerprint(s(f.newFingerprint));
+  if (newFingerprint === null) return { ok: false, error: "Fingerprint of the replacement certificate must be a SHA-256 fingerprint (64 hex characters)." };
+  if (newFingerprint && newFingerprint === currentFingerprint) return { ok: false, error: "The replacement certificate's fingerprint must differ from the certificate in use." };
   const notes = s(f.notes);
   if (notes.length > 2000) return { ok: false, error: "Notes are too long (max 2000 characters)." };
-  return { ok: true, data: { commonName, expiresOn, dcvOn: dcvRaw || null, lifetimeRule, windowDays, expectedFingerprint: fp, notes } };
+  return { ok: true, data: { commonName, expiresOn, dcvOn: dcvRaw || null, lifetimeRule, windowDays, currentFingerprint, newFingerprint, notes } };
 }
 
 export type DeviceData = { client: string; name: string; host: string; port: number; steps: string; owner: string };

@@ -43,7 +43,7 @@ test("validation errors keep the typed values", async ({ page }) => {
   const f = page.getByRole("form", { name: "Add certificate" });
   await f.getByLabel("Certificate name").fill("bad.example.test");
   await f.getByLabel("Expires on").fill("2027-05-01");
-  await f.getByLabel("Expected SHA-256").fill("abc123");
+  await f.getByLabel("fingerprint of the certificate in use").fill("abc123");
   await f.getByRole("button", { name: "Add certificate" }).click();
   await expect(f.getByRole("alert")).toContainText("SHA-256");
   await expect(f.getByLabel("Certificate name")).toHaveValue("bad.example.test");

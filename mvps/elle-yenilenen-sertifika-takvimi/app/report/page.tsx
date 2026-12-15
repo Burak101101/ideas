@@ -43,13 +43,18 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
         </button>
       </form>
 
+      {f.ignored.length > 0 && (
+        <p role="alert" className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">
+          Ignored an invalid {f.ignored.map((k) => `“${k === "from" ? "From" : "To"}”`).join(" and ")} date; showing {f.from} to {f.to} instead.
+        </p>
+      )}
       <section className={card} aria-label="Report">
         {invalid ? (
           <p role="alert" className="text-sm text-red-700">“From” is after “To”.</p>
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-medium" data-testid="report-count">
+              <p className="text-sm font-medium break-all" data-testid="report-count">
                 {rows.length} replacement{rows.length === 1 ? "" : "s"} · {f.client || "all clients"} · {f.from} to {f.to}
               </p>
               <a href={`/report/csv?${qs}`} className={btnGhost} download>

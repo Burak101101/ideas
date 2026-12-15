@@ -7,15 +7,22 @@ import { showEndpoint } from "@/lib/endpoint";
 import { DeviceCheck } from "./components/device-check";
 import { InstallForm } from "./components/install-form";
 import { CompleteRenewalForm } from "./components/complete-form";
+import { NewFingerprintForm } from "./components/new-fingerprint-form";
+import { formatFingerprint } from "@/lib/fingerprint";
 import { ConfirmButton } from "./components/confirm-button";
 import { undoInstalled } from "./actions";
-import { badge, btnDanger, card } from "./ui";
+import { badge, btnDanger, btnGhost, card, input, label } from "./ui";
 
 export const dynamic = "force-dynamic";
 
-export default async function TasksPage() {
+export default async function TasksPage({ searchParams }: { searchParams: Promise<{ client?: string | string[] }> }) {
   const today = todayFn();
-  const certs = await certsWithDevices();
+  const sp = await searchParams;
+  const client = (Array.isArray(sp.client) ? sp.client[0] : sp.client)?.trim() ?? "";
+  const all = await certsWithDevices();
+  const clients = [...new Set(all.flatMap((c) => c.devices.map((d) => d.client)))].sort((a, b) => a.localeCompare(b));
+  // With a client filter: only that client's devices, and only certificates installed at that client.
+  const certs = client ? all.map((c) => ({ ...c, devices: c.devices.filter((d) => d.client === client) })).filter((c) => c.devices.length > 0) : all;
   const open = certs.filter((c) => windowOpen(c, today));
   const soon = certs.filter((c) => !windowOpen(c, today) && addDays(c.expiresOn, -c.windowDays) <= addDays(today, 60));
 
@@ -26,14 +33,33 @@ export default async function TasksPage() {
         <p className="text-sm text-stone-600">Certificates whose renewal window is open, with one task per device where the certificate is installed by hand. Today: {today}.</p>
       </div>
 
-      {certs.length === 0 && (
+      {clients.length > 1 && (
+        <form className="flex flex-wrap items-end gap-2" aria-label="Task filter">
+          <label className={label}>
+            Client
+            <select name="client" defaultValue={client} className={input}>
+              <option value="">All clients</option>
+              {clients.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" className={btnGhost}>
+            Filter
+          </button>
+        </form>
+      )}
+
+      {all.length === 0 && (
         <div className={card}>
           <p className="text-sm">
             No certificates yet. <Link href="/certificates" className="font-medium text-emerald-800 underline">Add your first certificate</Link> and the devices it is installed on.
           </p>
         </div>
       )}
-      {certs.length > 0 && open.length === 0 && <p className={`${card} text-sm`}>No renewal window is open right now.</p>}
+      {all.length > 0 && open.length === 0 && <p className={`${card} text-sm`}>No renewal window is open right now{client ? <> for <span className="break-all">{client}</span></> : null}.</p>}
 
       {open.map((c) => {
         const done = new Map(c.installations.filter((i) => i.cycle === c.expiresOn && i.deviceId !== null).map((i) => [i.deviceId!, i]));
@@ -58,10 +84,15 @@ export default async function TasksPage() {
                 {remaining} of {plural(c.devices.length, "device")} remaining
               </p>
             </div>
-            {!c.expectedFingerprint && c.devices.length > 0 && (
-              <p className="mt-2 text-xs text-stone-600">
-                Tip: add the new certificate&apos;s SHA-256 fingerprint on the <Link className="underline" href={`/certificates/${c.id}`}>certificate page</Link> so “Verify” can spot devices still serving the old one.
-              </p>
+            {c.devices.length > 0 && (
+              <div className="mt-3 rounded-md bg-stone-50 p-3">
+                {!c.newFingerprint && (
+                  <p className="mb-2 text-xs text-stone-600">
+                    Tip: enter the replacement certificate&apos;s fingerprint so “Verify” can confirm each device serves exactly that certificate. Without it, “Verify” still flags certificates that are expired or not newer than {c.expiresOn}.
+                  </p>
+                )}
+                <NewFingerprintForm certId={c.id} name={c.commonName} current={c.newFingerprint ? formatFingerprint(c.newFingerprint) : ""} />
+              </div>
             )}
             {c.devices.length === 0 && <p className="mt-3 text-sm text-stone-600">No devices recorded for this certificate.</p>}
             <ul className="mt-3 divide-y divide-stone-100">
@@ -70,8 +101,8 @@ export default async function TasksPage() {
                 return (
                   <li key={d.id} className="grid gap-3 py-3 md:grid-cols-[1.2fr_1fr_1fr]" data-testid={`task-${d.id}`}>
                     <div className="min-w-0">
-                      <p className="font-medium">
-                        {d.name} <span className="text-sm font-normal text-stone-500">· {d.client}</span>
+                      <p className="font-medium break-words [overflow-wrap:anywhere]">
+                        {d.name} <span className="text-sm font-normal break-all text-stone-500">· {d.client}</span>
                       </p>
                       <p className="text-xs text-stone-600 break-all">
                         {showEndpoint(d.host, d.port) || "no host"} {d.owner && <>· owner {d.owner}</>}
@@ -98,17 +129,23 @@ export default async function TasksPage() {
                         <InstallForm deviceId={d.id} name={d.name} today={today} />
                       )}
                     </div>
-                    <DeviceCheck d={checkInfo(d, c.expectedFingerprint)} />
+                    <DeviceCheck d={checkInfo(d, c, today)} />
                   </li>
                 );
               })}
             </ul>
+            {client ? (
+              <p className="mt-3 text-xs text-stone-600">
+                Showing only <span className="break-all">{client}</span>&apos;s devices. <Link href="/" className="underline">Show all clients</Link> to complete this renewal.
+              </p>
+            ) : (
             <details className="mt-3 rounded-md bg-stone-50 p-3" open={remaining === 0 && c.devices.length > 0}>
               <summary className="cursor-pointer text-sm font-medium">Complete renewal (enter the new certificate&apos;s expiry)</summary>
               <div className="mt-3">
-                <CompleteRenewalForm certId={c.id} name={c.commonName} suggested={addDays(today, maxLifetime(today, c.lifetimeRule))} />
+                <CompleteRenewalForm certId={c.id} name={c.commonName} suggested={addDays(today, maxLifetime(today, c.lifetimeRule))} fingerprint={c.newFingerprint ? formatFingerprint(c.newFingerprint) : ""} />
               </div>
             </details>
+            )}
           </section>
         );
       })}

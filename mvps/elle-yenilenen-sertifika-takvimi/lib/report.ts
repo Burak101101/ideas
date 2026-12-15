@@ -1,3 +1,5 @@
+import { isDate } from "./dates";
+
 export type ReportRow = {
   installedOn: string;
   client: string;
@@ -9,6 +11,24 @@ export type ReportRow = {
 };
 
 export type ReportFilter = { client: string; from: string; to: string };
+
+/** Query → filter. Invalid dates fall back to this month, and are listed in `ignored` so the page can say so. */
+export function readFilter(sp: Record<string, string | string[] | undefined>, today: string): ReportFilter & { ignored: string[] } {
+  const one = (k: string) => {
+    const v = sp[k];
+    return ((Array.isArray(v) ? v[0] : v) ?? "").trim();
+  };
+  const ignored: string[] = [];
+  const date = (k: string, fallback: string) => {
+    const v = one(k);
+    if (isDate(v)) return v;
+    if (v) ignored.push(k);
+    return fallback;
+  };
+  const from = date("from", today.slice(0, 8) + "01");
+  const to = date("to", today);
+  return { client: one("client"), from, to, ignored };
+}
 
 export function filterInstallations<T extends ReportRow>(rows: T[], f: ReportFilter): T[] {
   return rows

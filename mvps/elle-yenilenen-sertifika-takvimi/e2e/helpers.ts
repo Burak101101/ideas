@@ -18,7 +18,7 @@ export async function addCert(page: Page, o: { cn: string; expires: string; dcv?
   await f.getByLabel("Certificate name").fill(o.cn);
   await f.getByLabel("Expires on").fill(o.expires);
   if (o.dcv) await f.getByLabel("Last domain validation").fill(o.dcv);
-  if (o.fingerprint) await f.getByLabel("Expected SHA-256").fill(o.fingerprint);
+  if (o.fingerprint) await f.getByLabel("fingerprint of the certificate in use").fill(o.fingerprint);
   await f.getByRole("button", { name: "Add certificate" }).click();
   await expect(page.getByRole("heading", { level: 1, name: o.cn })).toBeVisible();
   return page.url();

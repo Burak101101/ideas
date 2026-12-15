@@ -15,7 +15,8 @@ model Certificate {
   dcvOn               String?   // YYYY-MM-DD, last domain control validation
   lifetimeRule        String    @default("auto") // "auto" | "200" | "100" | "47"
   windowDays          Int       @default(30)     // renewal window before expiry
-  expectedFingerprint String    @default("")     // SHA-256, hex without separators, upper case
+  currentFingerprint  String    @default("")     // SHA-256 of the certificate in use (expires on expiresOn), hex, upper case
+  newFingerprint      String    @default("")     // SHA-256 of the replacement for the open renewal; cleared on completion
   notes               String    @default("")
   createdAt           DateTime  @default(now())
   devices             Device[]
@@ -34,7 +35,7 @@ model Device {
   steps             String       @default("")
   owner             String       @default("")
   checkedAt         DateTime?
-  checkStatus       String?      // "match" | "stale" | "read" | "error"
+  checkStatus       String?      // "ok" | "error" (verdict is computed at render time, see lib/fingerprint.ts)
   checkNotAfter     String?      // YYYY-MM-DD
   checkFingerprint  String?
   checkSubject      String?

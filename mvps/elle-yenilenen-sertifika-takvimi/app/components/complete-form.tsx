@@ -4,7 +4,7 @@ import { ActionForm } from "./action-form";
 import { completeRenewal } from "@/app/actions";
 import { btn, input, label } from "@/app/ui";
 
-export function CompleteRenewalForm({ certId, suggested, name }: { certId: number; suggested: string; name: string }) {
+export function CompleteRenewalForm({ certId, suggested, name, fingerprint }: { certId: number; suggested: string; name: string; fingerprint: string }) {
   return (
     <ActionForm action={completeRenewal} label={`Complete renewal of ${name}`} className="grid gap-3 sm:grid-cols-3">
       {(v, pending) => (
@@ -19,8 +19,8 @@ export function CompleteRenewalForm({ certId, suggested, name }: { certId: numbe
             <input type="date" name="newDcvOn" defaultValue={v?.newDcvOn ?? ""} className={input} />
           </label>
           <label className={label}>
-            New SHA-256 fingerprint (optional)
-            <input name="newFingerprint" defaultValue={v?.newFingerprint ?? ""} className={`${input} font-mono`} />
+            New SHA-256 fingerprint (optional, becomes the certificate in use)
+            <input name="newFingerprint" defaultValue={v?.newFingerprint ?? fingerprint} className={`${input} font-mono`} />
           </label>
           <div className="sm:col-span-3">
             <button type="submit" disabled={pending} className={btn}>

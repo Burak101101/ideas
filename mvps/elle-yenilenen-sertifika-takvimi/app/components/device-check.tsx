@@ -14,6 +14,7 @@ export type CheckInfo = {
   checkFingerprint: string | null;
   checkSubject: string | null;
   checkError: string | null;
+  reason: string | null;
   expected: string;
 };
 
@@ -40,7 +41,12 @@ export function DeviceCheck({ d }: { d: CheckInfo }) {
         <div className="text-xs">
           {d.checkStatus === "stale" && <span className={`${badge} bg-red-100 text-red-800`}>Serving old certificate</span>}
           {d.checkStatus === "match" && <span className={`${badge} bg-emerald-100 text-emerald-900`}>Serving expected certificate</span>}
-          {d.checkStatus === "read" && <span className={`${badge} bg-stone-100 text-stone-700`}>No expected fingerprint to compare</span>}
+          {d.checkStatus === "read" && <span className={`${badge} bg-stone-100 text-stone-700`}>Not confirmed</span>}
+          {d.reason && (
+            <p className="mt-1 text-stone-700" data-testid="check-reason">
+              {d.reason}
+            </p>
+          )}
           <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-2 text-stone-600">
             <dt>Served expiry</dt>
             <dd data-testid="served-expiry">{d.checkNotAfter}</dd>
@@ -54,7 +60,7 @@ export function DeviceCheck({ d }: { d: CheckInfo }) {
             <dd className="break-all font-mono" data-testid="served-fingerprint">
               {fmt(d.checkFingerprint ?? "")}
             </dd>
-            {d.checkStatus === "stale" && (
+            {d.checkStatus === "stale" && d.expected && (
               <>
                 <dt>Expected</dt>
                 <dd className="break-all font-mono">{fmt(d.expected)}</dd>

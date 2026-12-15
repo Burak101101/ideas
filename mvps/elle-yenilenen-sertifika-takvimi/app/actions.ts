@@ -6,12 +6,12 @@ import { db } from "@/lib/db";
 import { isDate, today } from "@/lib/dates";
 import { parseCertForm, parseDeviceForm } from "@/lib/validate";
 import { fetchServedCert } from "@/lib/tls-check";
-import { compareServed, normalizeFingerprint } from "@/lib/fingerprint";
+import { judgeServed, normalizeFingerprint } from "@/lib/fingerprint";
 import { showEndpoint } from "@/lib/endpoint";
 
 export type FormState = { ok?: string; error?: string; details?: string[]; values?: Record<string, string>; n?: number };
 
-const CERT_FIELDS = ["commonName", "expiresOn", "dcvOn", "lifetimeRule", "windowDays", "expectedFingerprint", "notes"];
+const CERT_FIELDS = ["commonName", "expiresOn", "dcvOn", "lifetimeRule", "windowDays", "currentFingerprint", "newFingerprint", "notes"];
 const DEVICE_FIELDS = ["client", "name", "host", "port", "steps", "owner"];
 const pick = (fd: FormData, keys: string[]) => Object.fromEntries(keys.map((k) => [k, String(fd.get(k) ?? "")]));
 const idOf = (fd: FormData, key = "id") => {
@@ -136,13 +136,13 @@ export async function verifyDevice(prev: FormState, fd: FormData): Promise<FormS
     refresh();
     return { error: `Could not read the certificate: ${r.error}`, n };
   }
-  const status = compareServed(d.certificate.expectedFingerprint, r.fingerprint);
   await db.device.update({
     where: { id: d.id },
-    data: { checkedAt, checkStatus: status, checkError: null, checkNotAfter: r.notAfter, checkFingerprint: r.fingerprint, checkSubject: r.subject },
+    data: { checkedAt, checkStatus: "ok", checkError: null, checkNotAfter: r.notAfter, checkFingerprint: r.fingerprint, checkSubject: r.subject },
   });
   refresh();
-  return { ok: status === "match" ? "Serving the expected certificate." : status === "stale" ? "Serving an old certificate." : "Certificate read.", n };
+  const v = judgeServed(d.certificate, { fingerprint: r.fingerprint, notAfter: r.notAfter }, today());
+  return { ok: `Certificate read. ${v.reason}`, n };
 }
 
 export async function completeRenewal(prev: FormState, fd: FormData): Promise<FormState> {
@@ -157,14 +157,26 @@ export async function completeRenewal(prev: FormState, fd: FormData): Promise<Fo
   if (values.newDcvOn && (!isDate(values.newDcvOn) || values.newDcvOn > t)) return { error: "Enter a valid DCV date (not in the future) or leave it empty.", values, n };
   const fp = normalizeFingerprint(values.newFingerprint);
   if (fp === null) return { error: "Fingerprint must be a SHA-256 fingerprint (64 hex characters).", values, n };
+  // The replacement becomes the certificate in use; the next cycle starts without a "new" fingerprint,
+  // so the old one can never again be taken for the certificate to install (review Ö1).
   await db.certificate.update({
     where: { id: c.id },
-    data: { expiresOn: values.newExpiresOn, ...(values.newDcvOn ? { dcvOn: values.newDcvOn } : {}), ...(fp ? { expectedFingerprint: fp } : {}) },
+    data: { expiresOn: values.newExpiresOn, ...(values.newDcvOn ? { dcvOn: values.newDcvOn } : {}), currentFingerprint: fp || c.newFingerprint, newFingerprint: "" },
   });
-  if (fp && fp !== c.expectedFingerprint) {
-    // earlier checks compared against the old fingerprint
-    await db.device.updateMany({ where: { certificateId: c.id }, data: { checkStatus: null, checkedAt: null, checkNotAfter: null, checkFingerprint: null, checkSubject: null, checkError: null } });
-  }
   refresh();
   return { ok: `Renewal recorded. Next expiry: ${values.newExpiresOn}.`, n };
+}
+
+export async function setNewFingerprint(prev: FormState, fd: FormData): Promise<FormState> {
+  const n = (prev.n ?? 0) + 1;
+  const id = idOf(fd);
+  const values = pick(fd, ["newFingerprint"]);
+  const c = id ? await db.certificate.findUnique({ where: { id } }) : null;
+  if (!c) return { error: "Unknown certificate.", values, n };
+  const fp = normalizeFingerprint(values.newFingerprint);
+  if (!fp) return { error: "Enter the replacement certificate's SHA-256 fingerprint (64 hex characters).", values, n };
+  if (fp === c.currentFingerprint) return { error: "That is the fingerprint of the certificate being replaced.", values, n };
+  await db.certificate.update({ where: { id: c.id }, data: { newFingerprint: fp } });
+  refresh();
+  return { ok: "Replacement fingerprint saved. “Verify” now checks devices against it.", n };
 }
