@@ -289,6 +289,21 @@
       "slug": "gec-odeme-yasal-faiz-talebi",
       "summary": "İngiltere'deki serbest çalışanlar geç ödenen B2B faturalarda yasal faiz ve sabit tazminatı hesaplayıp talep etmekle uğraşmadığı için bu alacaktan vazgeçiyor.",
       "date": "2026-12-15"
+    },
+    {
+      "slug": "backflow-test-raporu-coklu-idare",
+      "summary": "Birden çok su idaresinde çalışan küçük backflow test teknisyenleri her idarenin ayrı portal, form, süre ve tester kaydı kurallarını elle takip ediyor; kaçırılan süre kayıt askısı ve iş kaybı demek.",
+      "date": "2026-12-16"
+    },
+    {
+      "slug": "ifta-ceyreklik-yakit-vergisi",
+      "summary": "Kendi IFTA beyanını yapan tek-kamyon sahipleri eyalet bazında mil ve yakıt fişlerini kâğıt/tablodan derleyip çeyreklik yakıt vergisini elle hesaplıyor.",
+      "date": "2026-12-16"
+    },
+    {
+      "slug": "kucuk-uretici-gida-izlenebilirlik",
+      "summary": "Markete satan küçük taze ürün üreticileri FSMA 204 lot kodu/veri öğesi kayıtlarını ve 24 saatte FDA tablosunu pahalı yazılım olmadan tutmakta zorlanıyor; muaf olsalar bile alıcılar istiyor.",
+      "date": "2026-12-16"
     }
   ]
 }
