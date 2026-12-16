@@ -3,6 +3,7 @@ slug: ifta-ceyreklik-yakit-vergisi
 found: 2026-12-16
 category: fintech
 source: auto
+score: 2.33
 ---
 # Kendi IFTA beyanını yapan tek-kamyon sahipleri
 
@@ -24,3 +25,15 @@ ABD/Kanada'da eyaletler arası çalışan kendi aracının sahibi kamyoncular, h
 - IFTA beyan hizmeti veren "paperwork" şirketleri — forumda belirtildiği gibi veri toplama işini kullanıcıya bırakıyor.
 - Etsy'de satılan hazır tablo şablonları — çeyreklik oran güncellemesi ve fiş eşleştirmesi yok.
 - Eksik: yakıt kartı CSV'si + fiş fotoğrafı + GPS/elle mil girişinden eyalet bazında net vergi/iade tablosunu çeyrek sonunda hazır veren ucuz, tek amaçlı araç.
+
+## Değerlendirme (2026-12-16)
+| Kriter | Puan | Gerekçe + kaynak |
+|---|---|---|
+| talep | 3 | TrustMRR `fintech`: 542 toplam, 34 ≥$2K gelir, oran %6.3 (orta-zayıf). Owner-operator'ların %67'sinin IFTA'yı kendisi yaptığı anketi var (dosyada, doğrulanmadı); forum kanıtı 2017 tarihli. |
+| büyüme | 2 | IFTA 1990'lardan beri olgun bir süreç; ELD zorunluluğu mil verisini zaten otomatikleştiriyor. Büyüme verisi yok. |
+| rekabet | 1 | Doymuş: IFTA Ledger tek seferlik $14.99 (https://apps.apple.com/app/id6804011572), SwIFTA Sheet ücretsiz + uygulama içi satın alma (https://apps.apple.com/us/app/swifta-sheet/id6767355229), Accurate IFTA Tax Calculator ücretsiz (https://apps.apple.com/us/app/-/id977647302), IFTA360 (https://play.google.com/store/apps/details?id=com.ifta360), ayrıca ELD sağlayıcılarının raporları. |
+| farklılaşma | 2 | "Yakıt kartı CSV + fiş + mil → eyalet tablosu" vaadi yukarıdaki ucuz uygulamaların çekirdeğiyle aynı; fiyatla da altına inmek zor. |
+| dağıtım | 3 | Kamyoncu forumları ve uygulama mağazaları erişilebilir ama aynı anahtar kelimelerde çok sayıda rakip var. |
+| yapılabilirlik | 3 | Hesap basit; ancak çeyreklik eyalet oran matrisinin güncel tutulması ve fiş OCR'ı ücretsiz/güvenilir biçimde zor (IFTA360 listelemesi resmi Tax Matrix'e yönlendiriyor). |
+
+**Ortalama:** 2.33 — **Karar:** kaldı

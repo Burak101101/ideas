@@ -3,6 +3,7 @@ slug: backflow-test-raporu-coklu-idare
 found: 2026-12-16
 category: utilities
 source: auto
+score: 3.33
 ---
 # Çok idareye backflow test raporu gönderimi
 
@@ -24,3 +25,15 @@ ABD'de birden çok su idaresinin bölgesinde çalışan bağımsız/küçük bac
 - Per-tester ücretli raporlama aracı — Capterra listelemesi $15/ay/aktif tester (https://www.capterra.com/p/165034/C3Backflow/, doğrulanmadı) — çoğunlukla tek idare tarafı.
 - Genel saha hizmeti yazılımları (teknisyen başına ~$265–485/ay, üçüncü taraf tahmin, doğrulanmadı) — küçük tester için pahalı ve idare kurallarını bilmiyor.
 - Eksik: "hangi cihaz hangi idarede, hangi formla, kaç gün içinde, hangi kanaldan gönderilecek; hangi idarede kaydım/kalibrasyon sertifikam ne zaman bitiyor" tek panosu yok.
+
+## Değerlendirme (2026-12-16)
+| Kriter | Puan | Gerekçe + kaynak |
+|---|---|---|
+| talep | 3 | TrustMRR `utilities`: 1262 toplam, 80 ≥$2K gelir, oran %6.3 (orta sinyal, `pipeline/logs/2026-12-16-trustmrr.md`). Dosyadaki kanıtlar resmi idare sayfaları (Columbus 5 gün kuralı doğrulandı), ama teknisyenlerin kendi ağzından şikâyet/ödeme isteği kanıtı yok. |
+| büyüme | 3 | İdareler portala geçiyor: Tualatin Valley kâğıt rapor kabul etmiyor (https://www.tvwd.org/district/page/certified-testers), Longmont 2026'da portal zorunluluğu getirdi (dosyadaki kanıt, doğrulanmadı). Pazar büyüklüğü/trend verisi yok. |
+| rekabet | 3 | Tester tarafında çok sayıda araç var: Syncta "correct purveyor forms" ile sonuç gönderdiğini söylüyor (https://www.syncta.com/backflow-testers), SwiftComply idareye özel formları destekliyor (https://intercom.help/swiftcomply/en/articles/9077827-test-report-entry), R2 $25/ay'dan başlıyor (dosyadaki kanıt). İdareler de farklı portallar (BSI Online, Tokay, iBAK) kullanıyor. Boşluk dar. |
+| farklılaşma | 3 | "Hangi idarede hangi süre/kanal + kayıt/kalibrasyon yenileme takvimi" panosu somut ama mevcut rapor yazılımlarının kolayca ekleyebileceği bir özellik; portallara otomatik gönderim yapamayacağımız için asıl zaman kaybını çözmüyor. |
+| dağıtım | 3 | Hedef kitle niş ama tanımlı (sertifikalı tester listeleri idare sitelerinde, ASSE/AWWA eğitim kanalları); şehir bazlı "backflow tester registration" SEO sayfaları mümkün. Topluluk/forum kanalı kanıtı yok. |
+| yapılabilirlik | 5 | Cihaz/idare/süre kayıtları, kural tablosu, hatırlatma ve PDF arşivi; harici ücretli API gerekmez. |
+
+**Ortalama:** 3.33 — **Karar:** kaldı
