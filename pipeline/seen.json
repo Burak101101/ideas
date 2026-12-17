@@ -304,6 +304,21 @@
       "slug": "kucuk-uretici-gida-izlenebilirlik",
       "summary": "Markete satan küçük taze ürün üreticileri FSMA 204 lot kodu/veri öğesi kayıtlarını ve 24 saatte FDA tablosunu pahalı yazılım olmadan tutmakta zorlanıyor; muaf olsalar bile alıcılar istiyor.",
       "date": "2026-12-16"
+    },
+    {
+      "slug": "depo-haciz-satisi-takvimi",
+      "summary": "ABD'de bağımsız küçük kiralık depo işletmecileri kirası ödenmeyen birimlerin haciz satışında eyalete özel ihbar, ilan ve bekleme sürelerini elle takip ediyor; tek atlanan adım haksız satış davasına yol açıyor.",
+      "date": "2026-12-17"
+    },
+    {
+      "slug": "sigorta-amortisman-payi-takibi",
+      "summary": "Büyük konut hasarı sonrası ABD'li ev sahipleri sigortanın kestiği geri alınabilir amortisman payını belge ve poliçe süresi takibi yapamadığı için kaybediyor; kamu eksperleri %10–20 ücret alıyor.",
+      "date": "2026-12-17"
+    },
+    {
+      "slug": "fuar-saticisi-satis-vergisi",
+      "summary": "Farklı şehir/eyaletlerde fuar ve pazarlara katılan küçük satıcılar her etkinliğin vergi oranını, geçici izin şartını ve lokasyon bazlı beyanı elle takip ediyor.",
+      "date": "2026-12-17"
     }
   ]
 }
