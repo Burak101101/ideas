@@ -3,6 +3,7 @@ slug: fuar-saticisi-satis-vergisi
 found: 2026-12-17
 category: ecommerce
 source: auto
+score: 2.67
 ---
 # Farklı şehir/eyaletlerde fuar ve pazarlara katılan satıcıların satış vergisi takibi
 
@@ -24,3 +25,15 @@ Yılda 5–40 fuar/festival/pazara katılan, birden çok ilçe veya eyalette sat
 - POS sistemleri — etkinlik öncesi oran elle girilirse hesaplar; hangi izin gerektiği, kayıt son tarihi ve dönem sonu lokasyon bazlı beyan özeti yok.
 - Eyalet gelir idaresi siteleri — her eyalet farklı terim ("temporary vendor", "transient vendor", "occasional sales") kullanıyor; tek yerde değil.
 - Eksik: etkinlik takvimini girince her etkinlik için izin gerekip gerekmediğini, son kayıt tarihini ve adresin birleşik oranını gösteren, satışları içe aktarıp dönem sonunda yargı bölgesi bazlı beyan özetini çıkaran ucuz araç.
+
+## Değerlendirme (2026-12-17)
+| Kriter | Puan | Gerekçe + kaynak |
+|---|---|---|
+| talep | 3 | TrustMRR `ecommerce`: 755 toplam, 110 ≥$2K gelir, oran %14.6 (kategori güçlü; `pipeline/logs/2026-12-17-trustmrr.md`). Ancak fikir dosyasındaki tüm kanıtlar vergi yazılımı satıcılarının ve resmi kurumların içerikleri; satıcıların kendi şikâyeti bulunamadı — sorun-özel talep kanıtı zayıf. |
+| büyüme | 2 | Fuar/festival satıcısı segmentinin büyüdüğüne dair veri yok; kaynakların çoğu eski (Avalara 2016). Bazı eyaletler geçici izni kaldırıp kalıcı izne geçiyor (Iowa 2016 — https://www.avalara.com/us/en/learn/whitepapers/craft-fairs-and-sales-tax-a-state-by-state-guide.html), bu karmaşıklığı artırmıyor, azaltıyor. |
+| rekabet | 3 | Etkinlik/izin takvimine özel araç bulunamadı (web araması 2026-12-17), ancak satış vergisi otomasyonu güçlü oyuncularla dolu (https://www.taxjar.com, https://www.avalara.com, https://stripe.com/resources/more/craft-fair-sales-tax) ve bu oyuncular aynı kitleye ücretsiz rehber içerikle zaten ulaşıyor. |
+| farklılaşma | 3 | Etkinlik takvimi + izin son tarihi + lokasyon bazlı beyan özeti birleşimi somut bir boşluk; ama oran hesabı ve beyanda büyük oyuncuların yanında ikincil kalır. |
+| dağıtım | 3 | Etsy/el sanatı satıcı toplulukları ve fuar ilan siteleri var; tek kişilik, düşük gelirli satıcıların ödeme isteği belirsiz. |
+| yapılabilirlik | 2 | Adres bazlı birleşik oran (eyalet+ilçe+şehir+özel bölge) için ücretsiz ulusal veri kaynağı yok; ya ücretli vergi API'si ya da 50 eyaletin oran tablolarını ve geçici satıcı kurallarını elle derleyip güncel tutmak gerekiyor — harici ücretli API'ye bağımlı olmadan 10 günde güvenilir çekirdek zor. |
+
+**Ortalama:** 2.67 — **Karar:** kaldı

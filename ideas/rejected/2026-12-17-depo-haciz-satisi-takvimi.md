@@ -3,6 +3,7 @@ slug: depo-haciz-satisi-takvimi
 found: 2026-12-17
 category: real-estate
 source: auto
+score: 2.83
 ---
 # Kiralık depo haciz satışında eyalete özel adım ve süre takibi
 
@@ -25,3 +26,15 @@ ABD'de bağımsız, küçük kiralık depo (self-storage) işletmecileri kirası
 - Online açık artırma platformları — satışın kendisi; ayrı giriş, elle veri girişi (Hadzi-Pavlovic yazısı).
 - Eyalet derneklerinin el kitapları ve avukat — kağıt; birim bazında takvim üretmiyor.
 - Eksik: birim temerrüt tarihini girince eyalet yasasına göre en erken satış tarihini, gerekli ihbar/ilan adımlarını ve her adımın kanıt belgesini tek dosyada tutan, yönetim yazılımından bağımsız basit araç.
+
+## Değerlendirme (2026-12-17)
+| Kriter | Puan | Gerekçe + kaynak |
+|---|---|---|
+| talep | 3 | TrustMRR `real-estate`: 208 toplam, 15 ≥$2K gelir, oran %7.2 (orta sinyal; `pipeline/logs/2026-12-17-trustmrr.md`). Acı somut (haksız satış davaları, personel saati — https://www.insideselfstorage.com/automation/using-automation-to-streamline-the-self-storage-lien-sale-process) ama kanıtlar sektör yayını/avukat yazıları; operatörlerin kendi şikâyeti yok. |
+| büyüme | 3 | Eyalet yasaları sürekli değişiyor (2021'de en az 13 eyalet depo yasasını değiştirdi, e-posta ihbarı ve online açık artırma izinleri — https://www.insideselfstorage.com/legal-issues/what-you-need-to-know-about-recent-changes-in-state-self-storage-legislation, 2021); sektörün kendi büyümesine dair güncel veri yok. |
+| rekabet | 2 | Eyalet tüzüğüne göre ihbar takvimi üreten özel araç 2013'ten beri var ve yönetim yazılımıyla entegre (https://www.insideselfstorage.com/products/late2lien-releases-automated-system-self-storage-late-lien-sale-process); açık artırma platformları zaman çizelgesi garantisi veriyor (https://www.insideselfstorage.com/suppliers-products/storageauctions-com-announces-timeline-guarantee-for-online-lien-sales); yönetim yazılımlarında haciz modülü ve ücretsiz eyalet yasa referansları mevcut (https://www.lockerfox.com/lien-law-reference/). |
+| farklılaşma | 3 | "Yönetim yazılımından bağımsız, ucuz" bir açı var; ancak bağımsızlık aynı zamanda çift veri girişi demek — Hadzi-Pavlovic yazısı tam da ayrı sistemlere elle veri girişini sorun olarak gösteriyor. |
+| dağıtım | 3 | Dar ama ulaşılabilir kitle: eyalet depo dernekleri, Inside Self-Storage / Modern Storage Media okuyucuları; ancak bağımsız operatörlerin çoğu zaten bir yönetim yazılımına bağlı. |
+| yapılabilirlik | 3 | Takvim/görev/belge çekirdeği 10 günde yapılır; fakat değer 50 eyaletin doğru, güncel yasal kurallarına dayanıyor — yanlış kural kullanıcıya dava olarak döner; birkaç eyaletle sınırlansa bile hukuki doğrulama tek kişiyle zor. |
+
+**Ortalama:** 2.83 — **Karar:** kaldı
