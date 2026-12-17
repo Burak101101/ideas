@@ -5,11 +5,15 @@ Late Payment of Commercial Debts (Interest) Act 1998, and draft a claim letter i
 formal claim, final notice). Everything is stored in the browser's `localStorage`; there is no server or account.
 
 ## Features
-- Add invoices (client, number, amount, invoice date, payment terms — default 30 days → due date).
+- Add and edit invoices (client, number, amount, invoice date, payment terms — default 30 days → due date).
 - Per-invoice days late, statutory rate, interest (simple daily, annual/365), fixed compensation (£40/£70/£100) and claim.
 - "Calculate as of" date to see figures on any day; "Mark paid" freezes interest at the payment date.
 - By-client dashboard: overdue principal, interest, compensation, longest delay.
-- Letter generator with Copy-to-clipboard.
+- Letter generator with Copy-to-clipboard. Letters are dated with the "Calculate as of" date and use your saved details
+  (name, optional business name, address/contact, payment details). A business name makes the letter speak as "we",
+  otherwise "I". The formal claim gives a pay-by date 14 days after the letter; the final notice uses your chosen deadline
+  and only mentions earlier reminders if you tick that box.
+- Payment dates are checked: not before the invoice date, not after the as-of date.
 - CSV export (one row per invoice; spreadsheet-formula cells are neutralised).
 
 ## Legal rules implemented (with sources)
@@ -35,7 +39,10 @@ npm test                     # Vitest unit tests (lib/)
 npm run test:e2e             # Playwright; uses /opt/pw-browsers/chromium or $PW_CHROMIUM
 ```
 
+## Environment variables
+None. `.env.example` is empty on purpose; no paid API or secret is used.
+
 ## Limitations / out of scope
 No accounting-software import, no email sending, no court/Money Claim filing, no Scotland-specific rules, no contractual
 interest rates, no reasonable-recovery-costs (s.5A(2A)) above the fixed sum. Not legal advice. Data does not sync between
-browsers or devices.
+browsers or devices. No CSV import yet; no combined letter for several invoices of one client yet.

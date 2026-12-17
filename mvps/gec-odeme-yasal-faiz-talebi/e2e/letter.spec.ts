@@ -5,9 +5,9 @@ import { open, addInvoice, row } from "./helpers";
 test("formal claim letter has the breakdown and Copy puts it on the clipboard", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await open(page);
-  await page.getByLabel("Your name (for letters)").fill("Sam Patel");
   await addInvoice(page, { client: "Northwind Studio", number: "INV-060", amount: "1500", issueDate: "2026-09-17" });
   await row(page, "INV-060").getByRole("button", { name: "Write letter" }).click();
+  await page.getByLabel("Your name (for letters)").fill("Sam Patel");
   await page.getByRole("radio", { name: /Formal claim/ }).check();
   const text = page.getByLabel("Letter text");
   for (const s of ["INV-060", "£1,500.00", "60 days", "£28.97", "£70.00", "£1,598.97", "Late Payment of Commercial Debts (Interest) Act 1998", "Sam Patel"]) {
