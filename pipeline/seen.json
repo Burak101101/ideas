@@ -319,6 +319,26 @@
       "slug": "fuar-saticisi-satis-vergisi",
       "summary": "Farklı şehir/eyaletlerde fuar ve pazarlara katılan küçük satıcılar her etkinliğin vergi oranını, geçici izin şartını ve lokasyon bazlı beyanı elle takip ediyor.",
       "date": "2026-12-17"
+    },
+    {
+      "slug": "icerik-kullanim-hakki-suresi",
+      "summary": "Bağımsız UGC/içerik üreticileri markalara verdikleri süre/platform bazlı kullanım haklarının bitişini ve süre sonrası izinsiz reklam kullanımını izleyip uzatma ücretini faturalayamıyor.",
+      "date": "2026-12-18"
+    },
+    {
+      "slug": "teslimat-uygulamasi-iade-itirazi",
+      "summary": "Bağımsız restoranlar teslimat platformlarının ödemeden düştüğü iade/hata kesintilerini kısa itiraz süreleri içinde ayıklayıp itiraz edemediği için para kaybediyor.",
+      "date": "2026-12-18"
+    },
+    {
+      "slug": "ota-komisyon-iptal-mutabakati",
+      "summary": "Küçük oteller çevrimiçi acentelerin iptal/no-show/erken ayrılış rezervasyonlarına kestiği komisyonları PMS kayıtlarıyla rezervasyon bazında eşleştiremediği için fazla komisyon ödüyor.",
+      "date": "2026-12-18"
+    },
+    {
+      "slug": "kart-islem-ucreti-artisi-izleme",
+      "summary": "Kartla ödeme alan küçük işletmeler aylık POS ekstrelerindeki oran artışlarını ve yeni ücretleri fark edemiyor; bağımsız aylık izleme pahalı ya da satış amaçlı.",
+      "date": "2026-12-18"
     }
   ]
 }
