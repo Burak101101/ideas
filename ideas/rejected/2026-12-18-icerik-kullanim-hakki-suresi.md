@@ -3,6 +3,7 @@ slug: icerik-kullanim-hakki-suresi
 found: 2026-12-18
 category: content-creation
 source: auto
+score: 3.33
 ---
 # İçerik üreticisinin markaya verdiği kullanım hakkı süresinin takibi ve süre aşımının faturalanması
 
@@ -24,3 +25,15 @@ Yılda 10–100 marka anlaşması yapan bağımsız UGC üreticileri ve küçük
 - E-tablo şablonları — her lisans türü için ayrı tarih tutmak ve sonradan kontrol etmek elle.
 - Avukat ihtarnamesi — $2,500+; küçük tutarlı ihlaller için orantısız.
 - Eksik: anlaşmayı (süre × platform × kullanım türü) girince bitiş tarihlerini izleyen, süre sonrası içeriğin hâlâ reklamda olup olmadığını kontrol etmeyi hatırlatan, kanıt kaydını tutan ve uzatma için hazır fatura/e-posta üreten ucuz web aracı.
+
+## Değerlendirme (2026-12-18)
+| Kriter | Puan | Gerekçe + kaynak |
+|---|---|---|
+| talep | 3 | TrustMRR 2026-12-18 (`pipeline/logs/2026-12-18-trustmrr.md`): content-creation 2482 toplam, 247 ≥$2K gelir, oran %9.95 (eşiğin hemen altında, orta-güçlü). Kanıtlar markaların süreyi aştığını gösteriyor (Digiday, terms.law) ancak ödeyici tek tek bireysel üreticiler; ödeme isteği kanıtı zayıf. |
+| büyüme | 4 | UGC kullanım hakkı konusu 2026'da yoğun içerik üretiyor: https://stackinfluence.com/blog/how-brands-manage-ugc-licensing-rights-in-2026, https://theinfluencermarketingfactory.com/?p=9856, https://inbeat.agency/blog/why-global-ugc-usage-rights-fail — ücretli reklam haklarının 30/60/90 günle sınırlı olup yenileme gerektirdiği. |
+| rekabet | 2 | Üretici tarafında zaten birden çok araç var: App Store'da 'süresi dolan kullanımı kontrol etme ve yeni anlaşma fiyatlama' vaat eden ücretsiz uygulama (https://apps.apple.com/kz/app/rightstracker/id6756125692); lisans koşullarını kaydedip yenileme hatırlatan küçük araçlar listeleniyor (https://www.influencers-time.com/ugc-rights-management-platforms-vetting-licensing-automation/, arama özeti); marka tarafında hak bitiş özelliği (https://bazaarvoice.com/updates/new-feature-creator-rights-expiration). |
+| farklılaşma | 2 | Süre sonrası kanıt kaydı + uzatma faturası fikri, mevcut ücretsiz uygulamanın 'süresi dolan kullanımı kontrol et' vaadiyle büyük ölçüde örtüşüyor; reklam kitaplığında otomatik tespit resmi API/erişim olmadan yapılamaz, elle kontrol hatırlatması zayıf bir fark. |
+| dağıtım | 4 | Hedef kitle çevrimiçi ve toplulukları belirgin (UGC üretici toplulukları, TikTok/YouTube eğitim içerikleri, 'UGC usage rights' arama hacmi — yukarıdaki rehberlerin sayısı bunu gösteriyor). |
+| yapılabilirlik | 5 | Anlaşma × platform × kullanım türü kaydı, tarih hesapları, hatırlatma ve fatura/e-posta şablonu — tamamen yerel CRUD; ücretli API gerektirmiyor. |
+
+**Ortalama:** 3.33 — **Karar:** kaldı
