@@ -6,6 +6,7 @@ import { fmtDate } from "@/lib/dates";
 import { fmtMoney } from "@/lib/money";
 import { newId } from "@/lib/storage";
 import { AlertBadge, alertText } from "./badges";
+import { BackupSection } from "./backup-section";
 import { ClaimForm } from "./claim-form";
 import { useClaims } from "./use-claims";
 
@@ -64,6 +65,8 @@ export default function Home() {
           }} />
         )}
       </section>
+
+      {loaded && <BackupSection claims={claims} today={today} update={update} />}
 
       <p className="text-xs text-ink/60">
         Holdback Ledger is a record-keeping tool, not legal or insurance advice. Your policy wording and your state&rsquo;s rules decide what you can recover.

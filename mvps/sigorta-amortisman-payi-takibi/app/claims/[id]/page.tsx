@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
-import { alertFor, clockStart, deadline, summarize, totals, windowLabel, type Claim } from "@/lib/claim";
+import { alertFor, clockStart, deadline, ID_FIELDS, isSettled, summarize, totals, windowLabel, type Claim } from "@/lib/claim";
 import { fmtDate } from "@/lib/dates";
 import { fmtMoney } from "@/lib/money";
 import { AlertBadge, alertText } from "../../badges";
@@ -55,11 +55,19 @@ export default function ClaimPage() {
             <div>
               <h1 className="text-2xl font-bold">{claim.name}</h1>
               <p className="text-sm text-ink/70">{claim.policyType} · loss {fmtDate(claim.lossDate)} · {windowLabel(claim)}</p>
+              {ID_FIELDS.some(([k]) => claim[k]) ? (
+                <p className="text-sm text-ink/70" data-testid="claim-ids">
+                  {ID_FIELDS.filter(([k]) => claim[k]).map(([k, label]) => `${label}: ${claim[k]}`).join(" · ")}
+                </p>
+              ) : (
+                <p className="no-print text-xs text-amber" data-testid="claim-ids-missing">Add your insurer, policy and claim numbers (Edit claim) so the claim letter can be matched to your file.</p>
+              )}
               <p className="mt-2 text-base" data-testid="deadline">
                 {d ? <>Claim depreciation by <strong>{fmtDate(d)}</strong>{" "}
                   <span className="text-ink/70">({a.level === "none" ? `${a.daysLeft} days left; ` : ""}clock started {fmtDate(clockStart(claim)!)})</span></>
                   : "The deadline starts when you record the first ACV payment."}
                 {" "}<AlertBadge alert={a} />
+                {isSettled(claim) && <span data-testid="settled-badge" className="ml-1 inline-block rounded bg-leaf px-2 py-0.5 text-xs font-semibold text-white">All depreciation recovered</span>}
               </p>
             </div>
             <div className="no-print flex flex-wrap gap-2">
@@ -83,6 +91,12 @@ export default function ClaimPage() {
           {tile("Spent (receipts)", t.spentCents, "total-spent")}
           {tile("Claimable now", t.recoverableCents, "total-claimable", true)}
         </div>
+        {t.acvOwedCents > 0 && t.spentCents > 0 && (
+          <p data-testid="acv-owed" className="rounded border-l-4 border-amber bg-amber/10 p-2 text-sm">
+            {fmtMoney(t.acvOwedCents)} of actual cash value (ACV) has not been paid yet. Receipts first count toward the ACV the insurer
+            still owes; only spending above the ACV is withheld depreciation you can claim. Ask your insurer for the unpaid ACV.
+          </p>
+        )}
         {t.unallocatedPaidCents > 0 && <p className="text-xs text-amber">{fmtMoney(t.unallocatedPaidCents)} of payments is not linked to any line item, so item figures do not include it.</p>}
         <div className="no-print flex flex-wrap gap-2">
           <button className="btn" onClick={() => downloadCsv(claim)} disabled={claim.items.length === 0}>Download claim summary (CSV)</button>

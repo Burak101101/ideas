@@ -1,4 +1,4 @@
-import { summarize, totals, type Claim } from "./claim";
+import { deadline, ID_FIELDS, summarize, totals, windowLabel, type Claim } from "./claim";
 import { plainMoney } from "./money";
 
 /** Quote a CSV cell and neutralise spreadsheet formulas (=, +, -, @, tab, CR). */
@@ -26,7 +26,17 @@ export function claimCsv(c: Claim): string {
   const t = totals(c);
   rows.push(["TOTAL", "", plainMoney(t.rcvCents), plainMoney(t.depCents), plainMoney(t.paidCents - t.unallocatedPaidCents),
     plainMoney(t.spentCents), plainMoney(t.recoverableCents), ""]);
-  return [CSV_HEADER, ...rows].map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
+  const head = [
+    ["Request for recoverable depreciation", ""],
+    ["Claim", c.name],
+    ...ID_FIELDS.map(([k, label]) => [label, c[k]]),
+    ["Policy type", c.policyType],
+    ["Date of loss", c.lossDate],
+    ["Time limit", windowLabel(c)],
+    ["Deadline", deadline(c) ?? ""],
+  ];
+  const fmt = (rs: string[][]) => rs.map((r) => r.map(cell).join(",")).join("\r\n");
+  return `${fmt(head)}\r\n\r\n${fmt([CSV_HEADER, ...rows])}\r\n`;
 }
 
 export function csvFileName(c: Claim) {

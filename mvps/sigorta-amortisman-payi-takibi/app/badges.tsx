@@ -12,6 +12,10 @@ export function AlertBadge({ alert }: { alert: DeadlineAlert }) {
 }
 
 export function alertText(a: DeadlineAlert) {
+  if (a.itemCount === 0) {
+    const what = "No line items yet — add the lines from your insurer's estimate to see what you can claim.";
+    return a.level === "passed" ? `The deadline passed ${-(a.daysLeft ?? 0)} days ago. Ask your insurer in writing for an extension. ${what}` : what;
+  }
   const docs = a.missingReceipts === 0 ? "every item with holdback has a receipt"
     : `${a.missingReceipts} item${a.missingReceipts === 1 ? "" : "s"} still missing a receipt`;
   if (a.level === "passed")

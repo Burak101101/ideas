@@ -20,10 +20,27 @@ export interface Claim {
   windowKind: WindowKind;
   customDays: number | null;
   windowStart: WindowStart;
+  /** Optional identification printed on the claim letter and CSV ("" when unknown). */
+  insurer: string;
+  policyNumber: string;
+  claimNumber: string;
+  insuredName: string;
+  propertyAddress: string;
+  contact: string;
   items: Item[];
   payments: Payment[];
   receipts: Receipt[];
 }
+
+export const ID_FIELDS = [
+  ["insurer", "Insurer"],
+  ["policyNumber", "Policy number"],
+  ["claimNumber", "Claim number"],
+  ["insuredName", "Insured"],
+  ["propertyAddress", "Property address"],
+  ["contact", "Contact"],
+] as const;
+export type IdField = (typeof ID_FIELDS)[number][0];
 
 export const WARN_DAYS = 30;
 
@@ -60,6 +77,8 @@ export interface ItemSummary {
   paidCents: number;
   remainingCents: number;
   pendingDepCents: number;
+  /** ACV the insurer still owes on this item (paid so far is below RCV − depreciation). */
+  acvOwedCents: number;
   spentCents: number;
   recoverableCents: number;
   receipts: Receipt[];
@@ -81,14 +100,17 @@ export function summarize(c: Claim): ItemSummary[] {
     const remainingCents = Math.max(0, item.rcvCents - paidCents);
     const pendingDepCents = Math.min(item.depCents, remainingCents);
     const receipts = c.receipts.filter((r) => r.itemIds.includes(item.id));
+    const acvCents = item.rcvCents - item.depCents;
     return {
       item,
-      acvCents: item.rcvCents - item.depCents,
+      acvCents,
       paidCents,
       remainingCents,
       pendingDepCents,
+      acvOwedCents: Math.max(0, acvCents - paidCents),
       spentCents,
-      recoverableCents: Math.max(0, Math.min(spentCents - paidCents, pendingDepCents)),
+      // Only spending above the ACV (or above what has already been paid, if more) is withheld depreciation.
+      recoverableCents: Math.max(0, Math.min(spentCents - Math.max(paidCents, acvCents), pendingDepCents)),
       receipts,
       missingReceipt: pendingDepCents > 0 && receipts.length === 0,
     };
@@ -97,7 +119,7 @@ export function summarize(c: Claim): ItemSummary[] {
 
 export interface Totals {
   rcvCents: number; depCents: number; paidCents: number; unallocatedPaidCents: number;
-  remainingCents: number; pendingDepCents: number; spentCents: number; recoverableCents: number; missingReceipts: number;
+  remainingCents: number; pendingDepCents: number; acvOwedCents: number; spentCents: number; recoverableCents: number; missingReceipts: number;
 }
 
 export function totals(c: Claim): Totals {
@@ -112,6 +134,7 @@ export function totals(c: Claim): Totals {
     unallocatedPaidCents: allPaid - allocated,
     remainingCents: sum((r) => r.remainingCents),
     pendingDepCents: sum((r) => r.pendingDepCents),
+    acvOwedCents: sum((r) => r.acvOwedCents),
     spentCents: sum((r) => r.spentCents),
     recoverableCents: sum((r) => r.recoverableCents),
     missingReceipts: rows.filter((r) => r.missingReceipt).length,
@@ -119,13 +142,16 @@ export function totals(c: Claim): Totals {
 }
 
 export type AlertLevel = "none" | "soon" | "passed";
-export interface DeadlineAlert { level: AlertLevel; daysLeft: number | null; recoverableCents: number; missingReceipts: number }
+export interface DeadlineAlert { level: AlertLevel; daysLeft: number | null; recoverableCents: number; missingReceipts: number; itemCount: number }
+
+/** Items are entered and no depreciation is held back any more: nothing left to claim, so no deadline warnings. */
+export const isSettled = (c: Claim) => c.items.length > 0 && totals(c).pendingDepCents === 0;
 
 export function alertFor(c: Claim, today: string): DeadlineAlert {
   const left = daysLeft(c, today);
   const t = totals(c);
-  const level: AlertLevel = left === null ? "none" : left < 0 ? "passed" : left <= WARN_DAYS ? "soon" : "none";
-  return { level, daysLeft: left, recoverableCents: t.recoverableCents, missingReceipts: t.missingReceipts };
+  const level: AlertLevel = left === null || isSettled(c) ? "none" : left < 0 ? "passed" : left <= WARN_DAYS ? "soon" : "none";
+  return { level, daysLeft: left, recoverableCents: t.recoverableCents, missingReceipts: t.missingReceipts, itemCount: c.items.length };
 }
 
 export function windowLabel(c: Claim) {

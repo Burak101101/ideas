@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alertFor, deadline, removeItem, summarize, totals } from "../lib/claim";
+import { alertFor, deadline, isSettled, removeItem, summarize, totals } from "../lib/claim";
 import { base, item, pay, rec } from "./helpers";
 
 describe("deadline", () => {
@@ -51,6 +51,22 @@ describe("item math", () => {
     expect(s.pendingDepCents).toBe(300_000);
     expect(s.recoverableCents).toBe(0);
   });
+  it("spending only counts above the ACV owed (review Ö3)", () => {
+    // no ACV paid yet, $3,000 spent: nothing recoverable, ACV still owed
+    let [s] = summarize(base({ items: [roof], receipts: [rec("r", 3000, ["Roof"])] }));
+    expect(s.recoverableCents).toBe(0);
+    expect(s.acvOwedCents).toBe(1_500_000);
+    // partial ACV ($10,000) and $18,000 spent: only the part above ACV ($15,000) is depreciation
+    [s] = summarize(base({ items: [roof], payments: [pay("p", "2026-08-15", 10000, ["Roof"])], receipts: [rec("r", 18000, ["Roof"])] }));
+    expect(s.recoverableCents).toBe(300_000);
+    expect(s.acvOwedCents).toBe(500_000);
+    // depreciation partly released, spent above RCV: the rest of the holdback
+    [s] = summarize(base({ items: [roof], payments: [pay("p", "2026-08-15", 15000, ["Roof"]), pay("d", "2026-10-01", 2000, ["Roof"], "depreciation")],
+      receipts: [rec("r", 21000, ["Roof"])] }));
+    expect(s.recoverableCents).toBe(300_000);
+    expect(s.acvOwedCents).toBe(0);
+    expect(totals(base({ items: [roof], receipts: [rec("r", 3000, ["Roof"])] })).acvOwedCents).toBe(1_500_000);
+  });
   it("splits a payment across items by ACV and a receipt by RCV", () => {
     const a = item("A", 1000, 0), b = item("B", 3000, 1000);
     const c = base({ items: [a, b], payments: [pay("p", "2026-08-15", 3000, ["A", "B"])], receipts: [rec("r", 400, ["A", "B"])] });
@@ -76,11 +92,26 @@ describe("alerts (acceptance 4)", () => {
     items: [item("Roof", 20000, 5000), item("Fence", 4000, 1000)], payments: [pay("p", start, 15000, ["Roof"])], receipts: [rec("r", 18000, ["Roof"])] });
   it("warns 20 days out with the claimable total and missing receipts", () => {
     const a = alertFor({ ...c("2026-07-01"), customDays: 190 }, "2026-12-18"); // deadline 2027-01-07
-    expect(a).toEqual({ level: "soon", daysLeft: 20, recoverableCents: 300_000, missingReceipts: 1 });
+    expect(a).toEqual({ level: "soon", daysLeft: 20, recoverableCents: 300_000, missingReceipts: 1, itemCount: 2 });
   });
   it("no warning 60 days out, passed after deadline", () => {
     expect(alertFor({ ...c("2026-07-01"), customDays: 230 }, "2026-12-18").level).toBe("none");
     expect(alertFor({ ...c("2026-07-01"), customDays: 100 }, "2026-12-18").level).toBe("passed");
     expect(alertFor({ ...c("2026-07-01"), customDays: 170 }, "2026-12-18").level).toBe("soon"); // 0 days left
+  });
+});
+
+describe("alerts stop once nothing is left to recover (review Y4)", () => {
+  const roof = item("Roof", 20000, 5000);
+  const settled = base({ windowStart: "loss", items: [roof],
+    payments: [pay("p", "2026-07-02", 15000, ["Roof"]), pay("d", "2026-09-01", 5000, ["Roof"], "depreciation")], receipts: [rec("r", 20000, ["Roof"])] });
+  it("no alert when all holdback has been released", () => {
+    expect(alertFor(settled, "2026-12-20").level).toBe("none");
+    expect(alertFor(settled, "2027-03-01").level).toBe("none");
+    expect(isSettled(settled)).toBe(true);
+  });
+  it("a claim without items still warns", () => {
+    expect(alertFor(base({ windowStart: "loss" }), "2027-03-01").level).toBe("passed");
+    expect(isSettled(base())).toBe(false);
   });
 });

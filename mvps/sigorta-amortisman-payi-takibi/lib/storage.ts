@@ -1,7 +1,8 @@
-import type { Claim, Item, Payment, Receipt } from "./claim";
+import { ID_FIELDS, type Claim, type Item, type Payment, type Receipt } from "./claim";
 import { isISODate } from "./dates";
 
 export const STORAGE_KEY = "holdback-tracker:v1";
+export const ID_FIELD_MAX = 200;
 
 const cents = (x: unknown) => Number.isSafeInteger(x) && (x as number) >= 0;
 const str = (x: unknown) => typeof x === "string";
@@ -23,18 +24,23 @@ function claim(o: any): Claim | null {
   if (!["180", "365", "custom"].includes(o.windowKind) || !["loss", "lastAcv"].includes(o.windowStart)) return null;
   if (!(o.customDays === null || (Number.isInteger(o.customDays) && o.customDays > 0))) return null;
   if (!Array.isArray(o.items) || !Array.isArray(o.payments) || !Array.isArray(o.receipts)) return null;
+  // Identification fields were added after v1 shipped: missing or malformed values become "".
+  const idFields = Object.fromEntries(ID_FIELDS.map(([k]) => [k, str(o[k]) ? (o[k] as string).slice(0, ID_FIELD_MAX) : ""]));
   return {
     id: o.id, name: o.name, lossDate: o.lossDate, policyType: o.policyType, windowKind: o.windowKind,
-    customDays: o.customDays, windowStart: o.windowStart,
+    customDays: o.customDays, windowStart: o.windowStart, ...(idFields as Pick<Claim, (typeof ID_FIELDS)[number][0]>),
     items: o.items.filter(item), payments: o.payments.filter(payment), receipts: o.receipts.filter(receipt),
   };
 }
 
+/** Valid claims from an already-parsed `{ claims: [...] }` object. */
+export const claimsFrom = (data: any): Claim[] =>
+  Array.isArray(data?.claims) ? data.claims.map(claim).filter((c: Claim | null): c is Claim => c !== null) : [];
+
 export function parseStored(raw: string | null): Claim[] {
   if (!raw) return [];
   try {
-    const data = JSON.parse(raw);
-    return Array.isArray(data?.claims) ? data.claims.map(claim).filter((c: Claim | null): c is Claim => c !== null) : [];
+    return claimsFrom(JSON.parse(raw));
   } catch {
     return [];
   }

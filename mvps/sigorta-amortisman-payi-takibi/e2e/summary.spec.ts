@@ -17,7 +17,8 @@ test("CSV and printable summary match the screen", async ({ page }) => {
 
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download claim summary (CSV)" }).click()]);
   expect(dl.suggestedFilename()).toBe("depreciation-claim-summary-test.csv");
-  const lines = readFileSync((await dl.path())!, "utf8").trim().split("\r\n");
+  const all = readFileSync((await dl.path())!, "utf8").trim().split("\r\n");
+  const lines = all.slice(all.findIndex((l) => l.startsWith("Item,Category,")));
   const body = lines.slice(1, -1);
   expect(body).toHaveLength(onScreenItems);
   expect(lines.at(-1)!.split(",")[6]).toBe("3800.00");

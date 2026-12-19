@@ -39,7 +39,8 @@ export function ItemsSection({ claim, rows, save }: { claim: Claim; rows: ItemSu
     <section className="card" aria-labelledby="items-h">
       <h2 id="items-h" className="mb-1 text-lg font-semibold">Line items</h2>
       <p className="mb-3 text-xs text-ink/60">Copy each line from your insurer&rsquo;s estimate (statement of loss): replacement cost (RCV) and the depreciation they withheld.</p>
-      {rows.length > 0 && (
+      {rows.length > 0 && (<>
+        <p className="mb-1 text-xs text-ink/60 md:hidden" data-testid="scroll-hint">Swipe the table sideways to see holdback, claimable and receipts →</p>
         <div className="mb-4 overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">
             <thead><tr className="border-b border-line text-left text-xs uppercase text-ink/60">
@@ -59,7 +60,8 @@ export function ItemsSection({ claim, rows, save }: { claim: Claim; rows: ItemSu
                   <td className="text-right font-semibold" data-col="claimable">{fmtMoney(r.recoverableCents)}</td>
                   <td className="pl-3" data-col="docs">{r.missingReceipt
                     ? <span className="rounded bg-brick/10 px-1.5 py-0.5 text-xs font-semibold text-brick">Missing receipt</span>
-                    : r.receipts.length > 0 ? <span className="text-xs text-leaf">{r.receipts.length} receipt{r.receipts.length > 1 ? "s" : ""}</span> : null}</td>
+                    : r.receipts.length > 0 ? <span className="text-xs text-leaf">{r.receipts.length} receipt{r.receipts.length > 1 ? "s" : ""}</span> : null}
+                    {r.acvOwedCents > 0 && r.spentCents > 0 && <span className="ml-1 whitespace-nowrap rounded bg-amber/15 px-1.5 py-0.5 text-xs font-semibold text-amber" title="The insurer has not paid the full ACV for this item">ACV owed {fmtMoney(r.acvOwedCents)}</span>}</td>
                   <td className="whitespace-nowrap text-right">
                     <button className="text-xs text-teal underline" aria-label={`Edit item ${r.item.name}`} onClick={() => {
                       setEditing(r.item.id); setName(r.item.name); setCategory(r.item.category); setRcv(toInput(r.item.rcvCents)); setDep(toInput(r.item.depCents)); setError("");
@@ -73,7 +75,7 @@ export function ItemsSection({ claim, rows, save }: { claim: Claim; rows: ItemSu
             </tbody>
           </table>
         </div>
-      )}
+      </>)}
       <form noValidate onSubmit={submit} className="grid gap-2 sm:grid-cols-[2fr_1fr_1fr_1fr_auto] sm:items-end" aria-label="Line item form">
         <div><label className="label" htmlFor="item-name">Item</label>
           <input id="item-name" className="field" maxLength={LIMITS.name} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Roof" /></div>
