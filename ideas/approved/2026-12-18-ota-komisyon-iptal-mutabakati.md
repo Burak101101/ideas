@@ -4,7 +4,7 @@ found: 2026-12-18
 category: travel
 source: auto
 score: 3.50
-priority: 2
+priority: 1
 ---
 # Küçük otellerin çevrimiçi seyahat acentesi komisyon faturası mutabakatı
 
