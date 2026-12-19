@@ -339,6 +339,21 @@
       "slug": "kart-islem-ucreti-artisi-izleme",
       "summary": "Kartla ödeme alan küçük işletmeler aylık POS ekstrelerindeki oran artışlarını ve yeni ücretleri fark edemiyor; bağımsız aylık izleme pahalı ya da satış amaçlı.",
       "date": "2026-12-18"
+    },
+    {
+      "slug": "sahipsiz-mal-eyalet-bildirimi",
+      "summary": "ABD'li küçük işletmeler bozdurulmamış çek ve alacak bakiyelerini eyalete göre değişen sürelerle sahipsiz mal olarak bildirmeyi ve sahibine mektup tarihlerini takip edemiyor, denetimde ceza riski taşıyor.",
+      "date": "2026-12-19"
+    },
+    {
+      "slug": "kiraci-ortak-gider-denetimi",
+      "summary": "NNN kirayla çalışan küçük ticari kiracılar yıllık ortak gider (CAM) mutabakatını sözleşme tavanı/hariç kalemleriyle karşılaştırmadan ödüyor ve kısa itiraz süresini kaçırıyor.",
+      "date": "2026-12-19"
+    },
+    {
+      "slug": "isletme-demirbas-vergi-beyani",
+      "summary": "Çok lokasyonlu küçük ABD işletmeleri her ilçeye ayrı yıllık demirbaş vergi beyanını farklı son tarihlerle takip edemediği için %5–50 gecikme cezası ödüyor.",
+      "date": "2026-12-19"
     }
   ]
 }
