@@ -1,0 +1,218 @@
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import FilePanel, { type Loaded } from "./file-panel";
+import { downloadText } from "./download";
+import { parseCsv, toCsv } from "@/lib/csv";
+import { applyMapping, guessMapping, loadMapping, missingRequired, saveMapping, type Role } from "@/lib/mapping";
+import { parseAmount } from "@/lib/parse";
+import {
+  CATEGORY_LABEL, disputeRows, disputeText, reasonText, reconcile, summarize, toInvoiceLine, toPmsLine, totalOverpaid,
+  type Category, type ResultRow,
+} from "@/lib/reconcile";
+import { SAMPLE_INVOICE, SAMPLE_PMS } from "@/lib/sample";
+
+const RATE_KEY = "ota-recon:contract-rate";
+const CUR_KEY = "ota-recon:currency";
+const CATS: Category[] = ["suspect", "notInPms", "notOnInvoice", "matched"];
+const money = (n: number | null | undefined) => (n == null ? "—" : n.toFixed(2));
+
+function load(role: Role, name: string, text: string): Loaded | string {
+  const table = parseCsv(text);
+  if (!table.headers.length || !table.rows.length) return "This file has no rows. Save the report as CSV with a header row and try again.";
+  const mapping = loadMapping(role, table.headers) ?? guessMapping(role, table.headers);
+  saveMapping(role, table.headers, mapping);
+  return { name, table, mapping };
+}
+
+export default function Reconciler() {
+  const [files, setFiles] = useState<Record<Role, Loaded | null>>({ invoice: null, pms: null });
+  const [errors, setErrors] = useState<Record<Role, string | null>>({ invoice: null, pms: null });
+  const [rate, setRate] = useState("");
+  const [currency, setCurrency] = useState("");
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [filter, setFilter] = useState<Category | "all">("all");
+  const [showText, setShowText] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    try {
+      setRate(localStorage.getItem(RATE_KEY) ?? "");
+      setCurrency(localStorage.getItem(CUR_KEY) ?? "");
+    } catch { /* storage unavailable */ }
+  }, []);
+  const persist = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
+
+  function setLoaded(role: Role, name: string, text: string) {
+    const r = load(role, name, text);
+    if (typeof r === "string") {
+      setErrors((e) => ({ ...e, [role]: r }));
+      setFiles((f) => ({ ...f, [role]: null }));
+    } else {
+      setErrors((e) => ({ ...e, [role]: null }));
+      setFiles((f) => ({ ...f, [role]: r }));
+    }
+    setSelected(new Set());
+    setShowText(false);
+  }
+
+  async function onFile(role: Role, f: File) {
+    try { setLoaded(role, f.name, await f.text()); }
+    catch { setErrors((e) => ({ ...e, [role]: "The file could not be read." })); }
+  }
+
+  function onMap(role: Role, key: string, header: string) {
+    setFiles((f) => {
+      const cur = f[role];
+      if (!cur) return f;
+      const mapping = { ...cur.mapping, [key]: header };
+      saveMapping(role, cur.table.headers, mapping);
+      return { ...f, [role]: { ...cur, mapping } };
+    });
+  }
+
+  function loadSample() {
+    setLoaded("invoice", "sample-invoice.csv", SAMPLE_INVOICE);
+    setLoaded("pms", "sample-pms.csv", SAMPLE_PMS);
+    if (!rate) { setRate("15"); persist(RATE_KEY, "15"); }
+  }
+
+  const contractRate = parseAmount(rate);
+  const rateError = rate.trim() !== "" && (contractRate == null || contractRate <= 0 || contractRate >= 100);
+  const ready = files.invoice && files.pms && !missingRequired("invoice", files.invoice.mapping).length && !missingRequired("pms", files.pms.mapping).length;
+
+  const rows: ResultRow[] = useMemo(() => {
+    if (!ready || !files.invoice || !files.pms) return [];
+    const i = files.invoice, p = files.pms;
+    return reconcile(
+      applyMapping(i.table.headers, i.table.rows, i.mapping).map(toInvoiceLine),
+      applyMapping(p.table.headers, p.table.rows, p.mapping).map(toPmsLine),
+      rateError ? null : contractRate,
+    );
+  }, [ready, files, contractRate, rateError]);
+
+  const summary = summarize(rows);
+  const chosen = rows.filter((r) => r.category === "suspect" && selected.has(r.key));
+  const visible = filter === "all" ? [...rows].sort((a, b) => CATS.indexOf(a.category) - CATS.indexOf(b.category)) : rows.filter((r) => r.category === filter);
+  const suspects = rows.filter((r) => r.category === "suspect");
+  const allSelected = suspects.length > 0 && suspects.every((r) => selected.has(r.key));
+
+  function toggle(key: string) {
+    setSelected((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
+  }
+
+  async function copyText() {
+    try { await navigator.clipboard.writeText(disputeText(chosen, currency.trim())); setCopied(true); setTimeout(() => setCopied(false), 2000); }
+    catch { setShowText(true); }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end gap-4">
+        <button type="button" className="btn" onClick={loadSample}>Try with sample data</button>
+        <label className="block">
+          <span className="label">Contract commission rate (%)</span>
+          <input className="field w-32" inputMode="decimal" aria-label="Contract commission rate (%)" value={rate} placeholder="e.g. 15"
+            onChange={(e) => { setRate(e.target.value); persist(RATE_KEY, e.target.value); }} />
+        </label>
+        <label className="block">
+          <span className="label">Currency (optional)</span>
+          <input className="field w-24" aria-label="Currency" value={currency} placeholder="EUR"
+            onChange={(e) => { setCurrency(e.target.value); persist(CUR_KEY, e.target.value); }} />
+        </label>
+        {rateError && <p role="alert" className="text-sm text-brick">Enter a rate between 0 and 100, or leave it empty.</p>}
+      </div>
+      {!rateError && contractRate == null && (
+        <p className="text-xs text-ink/60">Without a contract rate, rate mismatches are not checked and expected commission uses the invoice&apos;s own rate for each line.</p>
+      )}
+
+      <div className="grid gap-4 md:grid-cols-2">
+        {(["invoice", "pms"] as Role[]).map((role) => (
+          <FilePanel key={role} role={role} loaded={files[role]} error={errors[role]}
+            onFile={(f) => onFile(role, f)} onMap={(k, h) => onMap(role, k, h)} />
+        ))}
+      </div>
+
+      {ready && (
+        <section className="space-y-4" aria-label="Results">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="summary">
+            {CATS.map((c) => (
+              <button key={c} type="button" onClick={() => setFilter(filter === c ? "all" : c)} aria-pressed={filter === c}
+                className={`card text-left ${filter === c ? "ring-2 ring-teal" : ""}`} data-testid={`count-${c}`}>
+                <span className="block text-xs uppercase tracking-wide text-ink/60">{CATEGORY_LABEL[c]}</span>
+                <span className={`text-2xl font-bold ${c === "suspect" && summary[c] ? "text-brick" : ""}`} data-value>{summary[c]}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="card flex flex-wrap items-center gap-3" data-testid="selection-bar">
+            <span className="text-sm">
+              <span data-testid="selected-count">{chosen.length}</span> selected · estimated overpaid{" "}
+              <strong data-testid="overpaid-total">{currency.trim() ? `${currency.trim()} ` : ""}{totalOverpaid(chosen).toFixed(2)}</strong>
+            </span>
+            <span className="flex-1" />
+            <button type="button" className="btn" disabled={!chosen.length}
+              onClick={() => downloadText("commission-dispute.csv", toCsv(disputeRows(chosen)))}>Download CSV</button>
+            <button type="button" className="btn-ghost" disabled={!chosen.length} onClick={copyText}>{copied ? "Copied" : "Copy dispute text"}</button>
+            <button type="button" className="btn-ghost" disabled={!chosen.length} onClick={() => setShowText((v) => !v)}>{showText ? "Hide text" : "Show text"}</button>
+          </div>
+          {showText && chosen.length > 0 && (
+            <textarea readOnly aria-label="Dispute text" className="field h-48 font-mono text-xs" value={disputeText(chosen, currency.trim())} />
+          )}
+
+          <div className="overflow-x-auto rounded-lg border border-line bg-white">
+            <table className="w-full text-sm">
+              <thead className="bg-paper text-left text-xs uppercase tracking-wide text-ink/70">
+                <tr>
+                  <th className="p-2">
+                    <input type="checkbox" aria-label="Select all suspect lines" checked={allSelected} disabled={!suspects.length}
+                      onChange={() => setSelected(allSelected ? new Set() : new Set(suspects.map((r) => r.key)))} />
+                  </th>
+                  <th className="p-2">Reservation</th>
+                  <th className="p-2">Result</th>
+                  <th className="p-2 text-right">Nights inv / PMS</th>
+                  <th className="p-2 text-right">Amount inv / PMS</th>
+                  <th className="p-2">PMS status</th>
+                  <th className="p-2 text-right">Charged</th>
+                  <th className="p-2 text-right">Expected</th>
+                  <th className="p-2 text-right">Overpaid</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((r) => (
+                  <tr key={r.key} className="border-t border-line" data-testid="result-row" data-id={r.id} data-category={r.category}>
+                    <td className="p-2">
+                      {r.category === "suspect" && (
+                        <input type="checkbox" aria-label={`Select ${r.id}`} checked={selected.has(r.key)} onChange={() => toggle(r.key)} />
+                      )}
+                    </td>
+                    <td className="p-2 font-mono">{r.id}</td>
+                    <td className="p-2" data-col="result">
+                      <span className={badge(r.category)}>{CATEGORY_LABEL[r.category]}{r.reasons.length ? ` — ${reasonText(r)}` : ""}</span>
+                    </td>
+                    <td className="p-2 text-right">{r.invoice?.nights ?? "—"} / {r.pms?.nights ?? "—"}</td>
+                    <td className="p-2 text-right">{money(r.invoice?.amount)} / {money(r.pms?.amount)}</td>
+                    <td className="p-2">{r.pms ? (r.pms.status === "active" ? "stayed" : r.pms.status === "noshow" ? "no-show" : "cancelled") : "—"}</td>
+                    <td className="p-2 text-right" data-col="charged">{money(r.charged)}</td>
+                    <td className="p-2 text-right" data-col="expected">{money(r.expected)}</td>
+                    <td className="p-2 text-right font-semibold" data-col="overpaid">{r.overpaid ? r.overpaid.toFixed(2) : ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-ink/60">
+            Expected commission = contract rate × the lower of the invoice and PMS amount; for cancelled or no-show stays only the fee you
+            collected is commissionable. Check the agency&apos;s own terms before disputing — this is an estimate, not advice.
+          </p>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function badge(c: Category) {
+  const base = "inline-block rounded px-2 py-0.5 text-xs font-semibold ";
+  if (c === "suspect") return base + "bg-brick/10 text-brick";
+  if (c === "matched") return base + "bg-leaf/10 text-leaf";
+  return base + "bg-amber/10 text-amber";
+}
