@@ -1,5 +1,6 @@
 "use client";
-import { FIELDS, missingRequired, type Mapping, type Role } from "@/lib/mapping";
+import { duplicateColumns, FIELDS, missingRequired, type Mapping, type Role } from "@/lib/mapping";
+import type { Status, StatusValue } from "@/lib/parse";
 import type { Table } from "@/lib/csv";
 
 export type Loaded = { name: string; table: Table; mapping: Mapping };
@@ -16,9 +17,12 @@ export default function FilePanel(props: {
   error: string | null;
   onFile: (f: File) => void;
   onMap: (key: string, header: string) => void;
+  statuses?: StatusValue[];
+  onStatus?: (key: string, status: Status | "") => void;
 }) {
-  const { role, loaded, error } = props;
+  const { role, loaded, error, statuses } = props;
   const missing = loaded ? missingRequired(role, loaded.mapping) : [];
+  const dups = loaded ? duplicateColumns(role, loaded.mapping) : [];
   return (
     <section className="card space-y-3" aria-label={TITLE[role]} data-testid={`panel-${role}`}>
       <div>
@@ -29,7 +33,7 @@ export default function FilePanel(props: {
         <span className="label">{role === "invoice" ? "Invoice CSV file" : "PMS CSV file"}</span>
         <input
           type="file"
-          accept=".csv,.txt,text/csv"
+          accept=".csv,.txt,text/csv,.pdf,.xls,.xlsx"
           className="block w-full text-sm file:mr-3 file:rounded file:border file:border-line file:bg-paper file:px-3 file:py-1"
           onChange={(e) => { const f = e.target.files?.[0]; if (f) props.onFile(f); e.target.value = ""; }}
         />
@@ -55,10 +59,37 @@ export default function FilePanel(props: {
           {missing.length > 0 && (
             <p className="text-sm text-amber" data-testid={`missing-${role}`}>Choose a column for: {missing.join(", ")}</p>
           )}
+          {dups.map(([col, labels]) => (
+            <p key={col} role="alert" className="text-sm text-brick" data-testid={`duplicate-${role}`}>
+              “{col}” is chosen for both {labels.join(" and ")}. Each field needs its own column.
+            </p>
+          ))}
+          {statuses && statuses.length > 0 && (
+            <fieldset className="space-y-2" data-testid="status-values">
+              <legend className="label mb-1">Status values in this file</legend>
+              <p className="text-xs text-ink/60">Check what each value means. Change any that are read wrongly — your choice is remembered.</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {statuses.slice(0, 40).map((s) => (
+                  <label key={s.key} className="flex items-center gap-2 text-sm">
+                    <span className="min-w-0 flex-1 truncate" title={s.value}>
+                      {s.value || <em className="text-ink/50">(empty)</em>} <span className="text-xs text-ink/50">×{s.count}</span>
+                    </span>
+                    <select className="field w-32" aria-label={`Meaning of status ${s.value || "(empty)"}`} value={s.status}
+                      onChange={(e) => props.onStatus?.(s.key, e.target.value as Status)}>
+                      <option value="active">stayed</option>
+                      <option value="cancelled">cancelled</option>
+                      <option value="noshow">no-show</option>
+                    </select>
+                  </label>
+                ))}
+              </div>
+              {statuses.length > 40 && <p className="text-xs text-ink/60">Showing the first 40 of {statuses.length} values.</p>}
+            </fieldset>
+          )}
           <p className="text-xs text-ink/60">
             {role === "invoice"
               ? "Nights are taken from the Nights column, or counted from check-in and check-out."
-              : "Status values containing “cancel” or “no-show” are treated as cancelled / no-show. The fee column is optional: commission is allowed only on a fee you actually collected."}
+              : "Rows with the same reservation number (one per room) are added up. The fee column is optional: commission is allowed only on a fee you actually collected."}
           </p>
         </>
       )}

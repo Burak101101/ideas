@@ -2,9 +2,9 @@
 import { useEffect, useMemo, useState } from "react";
 import FilePanel, { type Loaded } from "./file-panel";
 import { downloadText } from "./download";
-import { parseCsv, toCsv } from "@/lib/csv";
+import { notCsvReason, parseCsv, toCsv } from "@/lib/csv";
 import { applyMapping, guessMapping, loadMapping, missingRequired, saveMapping, type Role } from "@/lib/mapping";
-import { parseAmount } from "@/lib/parse";
+import { distinctStatuses, parseAmount, type Status, type StatusOverrides } from "@/lib/parse";
 import {
   CATEGORY_LABEL, disputeRows, disputeText, reasonText, reconcile, summarize, toInvoiceLine, toPmsLine, totalOverpaid,
   type Category, type ResultRow,
@@ -13,10 +13,14 @@ import { SAMPLE_INVOICE, SAMPLE_PMS } from "@/lib/sample";
 
 const RATE_KEY = "ota-recon:contract-rate";
 const CUR_KEY = "ota-recon:currency";
+const STATUS_KEY = "ota-recon:status-map";
+const PROP_KEY = "ota-recon:property";
 const CATS: Category[] = ["suspect", "notInPms", "notOnInvoice", "matched"];
 const money = (n: number | null | undefined) => (n == null ? "—" : n.toFixed(2));
 
 function load(role: Role, name: string, text: string): Loaded | string {
+  const notCsv = notCsvReason(name, text);
+  if (notCsv) return notCsv;
   const table = parseCsv(text);
   if (!table.headers.length || !table.rows.length) return "This file has no rows. Save the report as CSV with a header row and try again.";
   const mapping = loadMapping(role, table.headers) ?? guessMapping(role, table.headers);
@@ -33,13 +37,27 @@ export default function Reconciler() {
   const [filter, setFilter] = useState<Category | "all">("all");
   const [showText, setShowText] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [overrides, setOverrides] = useState<StatusOverrides>({});
+  const [invoiceRef, setInvoiceRef] = useState("");
+  const [property, setProperty] = useState("");
 
   useEffect(() => {
     try {
       setRate(localStorage.getItem(RATE_KEY) ?? "");
       setCurrency(localStorage.getItem(CUR_KEY) ?? "");
+      setProperty(localStorage.getItem(PROP_KEY) ?? "");
+      setOverrides(JSON.parse(localStorage.getItem(STATUS_KEY) ?? "{}") ?? {});
     } catch { /* storage unavailable */ }
   }, []);
+
+  function onStatus(key: string, status: Status | "") {
+    setOverrides((o) => {
+      const n = { ...o };
+      if (status) n[key] = status; else delete n[key];
+      persist(STATUS_KEY, JSON.stringify(n));
+      return n;
+    });
+  }
   const persist = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
 
   function setLoaded(role: Role, name: string, text: string) {
@@ -85,10 +103,18 @@ export default function Reconciler() {
     const i = files.invoice, p = files.pms;
     return reconcile(
       applyMapping(i.table.headers, i.table.rows, i.mapping).map(toInvoiceLine),
-      applyMapping(p.table.headers, p.table.rows, p.mapping).map(toPmsLine),
+      applyMapping(p.table.headers, p.table.rows, p.mapping).map((r) => toPmsLine(r, overrides)),
       rateError ? null : contractRate,
     );
-  }, [ready, files, contractRate, rateError]);
+  }, [ready, files, contractRate, rateError, overrides]);
+
+  const pmsStatuses = useMemo(() => {
+    const p = files.pms;
+    const col = p?.mapping.status ? p.table.headers.indexOf(p.mapping.status) : -1;
+    if (!p || col < 0) return [];
+    return distinctStatuses(p.table.rows.map((r) => r[col] ?? ""), overrides);
+  }, [files.pms, overrides]);
+  const meta = { invoiceRef, property };
 
   const summary = summarize(rows);
   const chosen = rows.filter((r) => r.category === "suspect" && selected.has(r.key));
@@ -101,7 +127,7 @@ export default function Reconciler() {
   }
 
   async function copyText() {
-    try { await navigator.clipboard.writeText(disputeText(chosen, currency.trim())); setCopied(true); setTimeout(() => setCopied(false), 2000); }
+    try { await navigator.clipboard.writeText(disputeText(chosen, currency.trim(), meta)); setCopied(true); setTimeout(() => setCopied(false), 2000); }
     catch { setShowText(true); }
   }
 
@@ -128,7 +154,8 @@ export default function Reconciler() {
       <div className="grid gap-4 md:grid-cols-2">
         {(["invoice", "pms"] as Role[]).map((role) => (
           <FilePanel key={role} role={role} loaded={files[role]} error={errors[role]}
-            onFile={(f) => onFile(role, f)} onMap={(k, h) => onMap(role, k, h)} />
+            onFile={(f) => onFile(role, f)} onMap={(k, h) => onMap(role, k, h)}
+            statuses={role === "pms" ? pmsStatuses : undefined} onStatus={onStatus} />
         ))}
       </div>
 
@@ -155,8 +182,20 @@ export default function Reconciler() {
             <button type="button" className="btn-ghost" disabled={!chosen.length} onClick={copyText}>{copied ? "Copied" : "Copy dispute text"}</button>
             <button type="button" className="btn-ghost" disabled={!chosen.length} onClick={() => setShowText((v) => !v)}>{showText ? "Hide text" : "Show text"}</button>
           </div>
+          <div className="flex flex-wrap gap-4">
+            <label className="block">
+              <span className="label">Invoice number / period (optional)</span>
+              <input className="field w-56" aria-label="Invoice number or period" value={invoiceRef} placeholder="e.g. 2026-11 or INV-123"
+                onChange={(e) => setInvoiceRef(e.target.value)} />
+            </label>
+            <label className="block">
+              <span className="label">Property name (optional)</span>
+              <input className="field w-56" aria-label="Property name" value={property}
+                onChange={(e) => { setProperty(e.target.value); persist(PROP_KEY, e.target.value); }} />
+            </label>
+          </div>
           {showText && chosen.length > 0 && (
-            <textarea readOnly aria-label="Dispute text" className="field h-48 font-mono text-xs" value={disputeText(chosen, currency.trim())} />
+            <textarea readOnly aria-label="Dispute text" className="field h-48 font-mono text-xs" value={disputeText(chosen, currency.trim(), meta)} />
           )}
 
           <div className="overflow-x-auto rounded-lg border border-line bg-white">
@@ -191,7 +230,10 @@ export default function Reconciler() {
                     </td>
                     <td className="p-2 text-right">{r.invoice?.nights ?? "—"} / {r.pms?.nights ?? "—"}</td>
                     <td className="p-2 text-right">{money(r.invoice?.amount)} / {money(r.pms?.amount)}</td>
-                    <td className="p-2">{r.pms ? (r.pms.status === "active" ? "stayed" : r.pms.status === "noshow" ? "no-show" : "cancelled") : "—"}</td>
+                    <td className="p-2" data-col="status">
+                      {r.pms ? (r.pms.status === "active" ? "stayed" : r.pms.status === "noshow" ? "no-show" : "cancelled") : "—"}
+                      {r.pms?.rooms ? <span className="block text-xs text-ink/60">{r.pms.rooms} PMS rows</span> : null}
+                    </td>
                     <td className="p-2 text-right" data-col="charged">{money(r.charged)}</td>
                     <td className="p-2 text-right" data-col="expected">{money(r.expected)}</td>
                     <td className="p-2 text-right font-semibold" data-col="overpaid">{r.overpaid ? r.overpaid.toFixed(2) : ""}</td>

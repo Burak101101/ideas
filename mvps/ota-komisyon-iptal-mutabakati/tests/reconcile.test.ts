@@ -40,6 +40,10 @@ describe("reconcile", () => {
     const [r] = reconcile([inv("A1", 200, 36)], [pms("A1", 200)], 15);
     expect(r).toMatchObject({ category: "suspect", reasons: ["rate"], expected: 30, charged: 36, overpaid: 6 });
   });
+  it("does not flag a rate below the contract rate (Y4)", () => {
+    const [r] = reconcile([inv("A1", 200, 24)], [pms("A1", 200)], 15);
+    expect(r).toMatchObject({ category: "matched", reasons: [], overpaid: 0 });
+  });
   it("does not flag rate without a contract rate", () => {
     expect(reconcile([inv("A1", 200, 36)], [pms("A1", 200)], null)[0].category).toBe("matched");
   });
@@ -51,6 +55,31 @@ describe("reconcile", () => {
     const rows = reconcile([inv("A1", 100, 15)], [pms("B1", 100)], 15);
     expect(rows.map((r) => [r.id, r.category])).toEqual([["A1", "notInPms"], ["B1", "notOnInvoice"]]);
     expect(rows.every((r) => r.overpaid === 0)).toBe(true);
+  });
+  it("adds up PMS rows of a multi-room reservation (Ö2)", () => {
+    const rows = reconcile([inv("G1", 6000, 900, 3)], [pms("G1", 3000, "active", 3), pms("G1", 3000, "active", 3)], 15);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ category: "matched", reasons: [], expected: 900, overpaid: 0 });
+    expect(rows[0].pms).toMatchObject({ amount: 6000, nights: 6, rooms: 2, status: "active" });
+  });
+  it("still flags a multi-room reservation charged above the PMS total", () => {
+    const [r] = reconcile([inv("G1", 7000, 1050)], [pms("G1", 3000), pms("G1", 3000)], 15);
+    expect(r).toMatchObject({ category: "suspect", reasons: ["base"], expected: 900, overpaid: 150 });
+  });
+  it("counts only the rooms that stayed (plus fees) when one room of a group was cancelled", () => {
+    const [r] = reconcile([inv("G1", 6000, 900)], [pms("G1", 3000), pms("G1", 3000, "cancelled", 2, 500)], 15);
+    expect(r.pms).toMatchObject({ amount: 3500, status: "active", rooms: 2 });
+    expect(r).toMatchObject({ category: "suspect", reasons: ["base"], expected: 525, overpaid: 375 });
+  });
+  it("treats a group as no-show only when every room is cancelled or no-show", () => {
+    const [r] = reconcile([inv("G1", 6000, 900)], [pms("G1", 3000, "noshow", 3, 1000), pms("G1", 3000, "cancelled", 3, 400)], 15);
+    expect(r).toMatchObject({ category: "suspect", reasons: ["noshow"], expected: 210, overpaid: 690 });
+  });
+  it("lists a multi-room reservation missing from the invoice once, with the total", () => {
+    const rows = reconcile([], [pms("G1", 3000), pms("G1", 2000)], 15);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ category: "notOnInvoice" });
+    expect(rows[0].pms).toMatchObject({ amount: 5000, rooms: 2 });
   });
   it("flags a reservation charged twice", () => {
     const rows = reconcile([inv("A1", 100, 15), inv("A1", 100, 15)], [pms("A1", 100)], 15);
@@ -64,7 +93,7 @@ describe("sample data", () => {
     const i = parseCsv(SAMPLE_INVOICE), p = parseCsv(SAMPLE_PMS);
     return reconcile(
       applyMapping(i.headers, i.rows, guessMapping("invoice", i.headers)).map(toInvoiceLine),
-      applyMapping(p.headers, p.rows, guessMapping("pms", p.headers)).map(toPmsLine),
+      applyMapping(p.headers, p.rows, guessMapping("pms", p.headers)).map((r) => toPmsLine(r)),
       15,
     );
   };
@@ -93,5 +122,12 @@ describe("dispute output", () => {
     const t = disputeText(rows, "EUR");
     expect(t).toContain("Reservation A1: cancelled. Charged EUR 15.00, expected EUR 0.00");
     expect(t).toContain("Total requested: EUR 21.00");
+  });
+  it("names the invoice and the property when given (Y3)", () => {
+    const rows = reconcile([inv("A1", 100, 15)], [pms("A1", 100, "cancelled")], 15);
+    const t = disputeText(rows, "EUR", { invoiceRef: "INV-2026-11", property: "Seaside Rooms" });
+    expect(t).toContain("commission invoice INV-2026-11");
+    expect(t).toContain("Seaside Rooms");
+    expect(disputeText(rows, "EUR")).toContain("the latest commission invoice");
   });
 });

@@ -54,3 +54,16 @@ export function toCsv(rows: (string | number)[][]): string {
     }).join(","))
     .join("\r\n") + "\r\n";
 }
+
+/** Returns a user-facing message when the file is clearly not a text CSV (PDF, Excel, other binary), else null. */
+export function notCsvReason(name: string, text: string): string | null {
+  const ext = name.toLowerCase().split(".").pop() ?? "";
+  const head = text.slice(0, 2048);
+  if (ext === "pdf" || head.startsWith("%PDF"))
+    return "This looks like a PDF. PDF invoices can't be read yet — download the statement as CSV from the extranet, or export it to CSV from a spreadsheet, and upload that.";
+  if (["xls", "xlsx", "xlsm", "ods", "numbers"].includes(ext) || head.startsWith("PK\u0003\u0004") || head.startsWith("\u00D0\u00CF\u0011\u00E0"))
+    return "This looks like an Excel / spreadsheet file. Open it and use “Save as → CSV”, then upload the CSV.";
+  if (/\u0000/.test(head) || (head.match(/\uFFFD/g)?.length ?? 0) > 10)
+    return "This file is not a text CSV. Save the report as CSV with a header row and try again.";
+  return null;
+}

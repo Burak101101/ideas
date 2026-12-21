@@ -1,4 +1,4 @@
-import { nightsBetween, normalizeStatus, parseAmount, type Status } from "./parse";
+import { nightsBetween, normalizeStatus, parseAmount, type Status, type StatusOverrides } from "./parse";
 
 export type Category = "matched" | "suspect" | "notInPms" | "notOnInvoice";
 export type Reason = "duplicate" | "cancelled" | "noshow" | "stay" | "base" | "rate";
@@ -20,7 +20,7 @@ export const CATEGORY_LABEL: Record<Category, string> = {
 };
 
 export type InvoiceLine = { id: string; nights: number | null; amount: number | null; commission: number | null };
-export type PmsLine = { id: string; nights: number | null; amount: number | null; status: Status; fee: number | null };
+export type PmsLine = { id: string; nights: number | null; amount: number | null; status: Status; fee: number | null; rooms?: number };
 
 export type ResultRow = {
   key: string;
@@ -42,9 +42,33 @@ export function toInvoiceLine(r: Record<string, string>): InvoiceLine {
   return { id: r.id?.trim() ?? "", nights, amount: parseAmount(r.amount), commission: parseAmount(r.commission) };
 }
 
-export function toPmsLine(r: Record<string, string>): PmsLine {
+export function toPmsLine(r: Record<string, string>, overrides: StatusOverrides = {}): PmsLine {
   const nights = r.nights ? parseAmount(r.nights) : nightsBetween(r.checkIn, r.checkOut);
-  return { id: r.id?.trim() ?? "", nights, amount: parseAmount(r.amount), status: normalizeStatus(r.status), fee: parseAmount(r.fee) };
+  return { id: r.id?.trim() ?? "", nights, amount: parseAmount(r.amount), status: normalizeStatus(r.status, overrides), fee: parseAmount(r.fee) };
+}
+
+const sum = (xs: (number | null)[]): number | null => {
+  const n = xs.filter((x): x is number => x != null);
+  return n.length ? n.reduce((a, b) => a + b, 0) : null;
+};
+
+/**
+ * Combines PMS rows that share a reservation number (one row per room in many PMS exports).
+ * If any room stayed, the group is "active": revenue = rooms that stayed + fees collected on cancelled/no-show rooms.
+ * Otherwise it is "noshow" (if any room was a no-show) or "cancelled", with the fees added up.
+ */
+export function mergePms(lines: PmsLine[]): PmsLine {
+  if (lines.length === 1) return lines[0];
+  const stayed = lines.filter((l) => l.status === "active");
+  const gone = lines.filter((l) => l.status !== "active");
+  const fee = sum(gone.map((l) => l.fee));
+  if (stayed.length) {
+    const amount = sum(stayed.map((l) => l.amount));
+    return { id: lines[0].id, status: "active", rooms: lines.length, nights: sum(stayed.map((l) => l.nights)), fee,
+      amount: amount == null ? null : amount + (fee ?? 0) };
+  }
+  return { id: lines[0].id, status: gone.some((l) => l.status === "noshow") ? "noshow" : "cancelled", rooms: lines.length,
+    nights: sum(lines.map((l) => l.nights)), amount: sum(lines.map((l) => l.amount)), fee };
 }
 
 /**
@@ -53,8 +77,14 @@ export function toPmsLine(r: Record<string, string>): PmsLine {
  * to compute the expected commission.
  */
 export function reconcile(invoice: InvoiceLine[], pms: PmsLine[], contractRate: number | null): ResultRow[] {
+  const groups = new Map<string, { first: number; lines: PmsLine[] }>();
+  pms.forEach((p, i) => {
+    if (!p.id) return;
+    const g = groups.get(normId(p.id));
+    if (g) g.lines.push(p); else groups.set(normId(p.id), { first: i, lines: [p] });
+  });
   const pmsById = new Map<string, PmsLine>();
-  for (const p of pms) if (p.id && !pmsById.has(normId(p.id))) pmsById.set(normId(p.id), p);
+  for (const [k, g] of groups) pmsById.set(k, mergePms(g.lines));
   const seen = new Set<string>();
   const onInvoice = new Set<string>();
   const out: ResultRow[] = [];
@@ -88,18 +118,19 @@ export function reconcile(invoice: InvoiceLine[], pms: PmsLine[], contractRate: 
     } else {
       if (inv.nights != null && p.nights != null && inv.nights > p.nights) reasons.push("stay");
       if (inv.amount != null && p.amount != null && inv.amount > p.amount + 0.01) reasons.push("base");
-      if (rate != null && inv.amount && inv.amount > 0 && charged != null && Math.abs(charged / inv.amount - rate) > 0.0005) reasons.push("rate");
+      // Only a rate above the contract is a problem for the property (Y4).
+      if (rate != null && inv.amount && inv.amount > 0 && charged != null && charged / inv.amount - rate > 0.0005) reasons.push("rate");
       const fairBase = inv.amount != null && p.amount != null ? Math.min(inv.amount, p.amount) : (p.amount ?? inv.amount);
       expected = effRate != null && fairBase != null ? fairBase * effRate : charged;
     }
     out.push(finish({ ...base, pms: p, category: reasons.length ? "suspect" : "matched", reasons, expected }));
   });
 
-  pms.forEach((p, i) => {
-    if (!p.id || onInvoice.has(normId(p.id))) return;
-    if (pmsById.get(normId(p.id)) !== p) return; // duplicate PMS rows show once
-    out.push(finish({ key: `pms-${i}`, id: p.id, pms: p, category: "notOnInvoice", reasons: [], expected: null, charged: null }));
-  });
+  for (const [k, g] of groups) {
+    if (onInvoice.has(k)) continue;
+    const p = pmsById.get(k)!;
+    out.push(finish({ key: `pms-${g.first}`, id: p.id, pms: p, category: "notOnInvoice", reasons: [], expected: null, charged: null }));
+  }
   return out;
 }
 
@@ -130,19 +161,24 @@ export function disputeRows(rows: ResultRow[]): (string | number)[][] {
   ];
 }
 
-export function disputeText(rows: ResultRow[], currency = ""): string {
+export type DisputeMeta = { invoiceRef?: string; property?: string };
+
+export function disputeText(rows: ResultRow[], currency = "", meta: DisputeMeta = {}): string {
+  const ref = meta.invoiceRef?.trim();
+  const property = meta.property?.trim();
   const c = currency ? `${currency} ` : "";
   const lines = rows.map((r) =>
     `- Reservation ${r.id}: ${reasonText(r)}. Charged ${c}${(r.charged ?? 0).toFixed(2)}, expected ${c}${(r.expected ?? 0).toFixed(2)} (difference ${c}${r.overpaid.toFixed(2)}).`);
   return [
     "Hello,",
     "",
-    "While checking the latest commission invoice against our reservation records, we found the following lines that look incorrect. Please review and issue a credit for the difference:",
+    `While checking ${ref ? `commission invoice ${ref}` : "the latest commission invoice"} against our reservation records${property ? ` for ${property}` : ""}, we found the following lines that look incorrect. Please review and issue a credit for the difference:`,
     "",
     ...lines,
     "",
     `Total requested: ${c}${totalOverpaid(rows).toFixed(2)}`,
     "",
     "Thank you.",
+    ...(property ? [property] : []),
   ].join("\n");
 }

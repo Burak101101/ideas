@@ -5,18 +5,21 @@ tarayıcıda karşılaştırır, rezervasyon numarasıyla eşleştirir ve fazla 
 
 ## Ne yapıyor
 - İki CSV yükleme (virgül, noktalı virgül ya da sekme ayraçlı; tırnaklı alanlar, BOM, CRLF desteklenir).
-- Her dosya için sütun eşleme; başlıklardan otomatik tahmin. Eşleme, başlık imzasına göre `localStorage`'da saklanır — aynı başlıklı dosya tekrar yüklenince otomatik dolar.
+- PDF / Excel / ikili dosya yüklenirse tablo yerine "CSV'ye çevirin" mesajı gösterilir.
+- Her dosya için sütun eşleme; başlıklardan puanlı otomatik tahmin (ör. "Commissionable amount" → taban, "Commission" → komisyon; "Kanal"/"Channel" rezervasyon no sayılmaz). Aynı sütun iki alana seçilirse uyarı çıkar. Eşleme, başlık imzasına göre `localStorage`'da saklanır — aynı başlıklı dosya tekrar yüklenince otomatik dolar.
+- PMS'teki durum değerleri dosyadan listelenir; her birinin anlamı (stayed / cancelled / no-show) elle değiştirilebilir ve `localStorage`'da hatırlanır. Türkçe "İptal", "Gelmedi", "Gelmeyen", "Giriş yapmadı" kendiliğinden tanınır.
+- Aynı rezervasyon numaralı birden çok PMS satırı (oda başına bir satır) toplanır: en az bir oda kaldıysa tutar = kalan odaların tutarı + iptal/no-show odalarında tahsil edilen ücret; hiçbiri kalmadıysa grup no-show/iptal sayılır ve ücretler toplanır.
 - Sınıflandırma: **Matched**, **Suspect**, **Not in PMS** (yalnızca faturada), **Not on invoice** (yalnızca PMS'te).
 - Şüpheli nedenleri: `cancelled`, `no-show` (PMS'te iptal/no-show ama komisyon > 0), `stay mismatch` (faturadaki gece sayısı PMS'tekinden fazla),
-  `base above PMS` (komisyon tabanı PMS tutarından yüksek), `rate mismatch` (sözleşme oranından farklı oran), `duplicate charge` (aynı rezervasyon faturada iki kez).
+  `base above PMS` (komisyon tabanı PMS tutarından yüksek), `rate mismatch` (sözleşme oranından **yüksek** oran; düşük oran şüpheli sayılmaz), `duplicate charge` (aynı rezervasyon faturada iki kez).
 - Beklenen komisyon = oran × min(fatura tutarı, PMS tutarı). Oran: girilen sözleşme oranı; boşsa satırın kendi efektif oranı (o durumda oran kontrolü yapılmaz).
   İptal/no-show için yalnızca PMS'teki "tahsil edilen ceza/ücret" sütunu (isteğe bağlı) komisyona tabidir; sütun yoksa beklenen 0.
-- Şüpheli satırları seçip tahmini fazla ödeme toplamı; seçili satırlar için 4 sütunlu itiraz CSV'si (rezervasyon no, neden, beklenen, kesilen) ya da kopyalanabilir itiraz metni.
+- Şüpheli satırları seçip tahmini fazla ödeme toplamı; seçili satırlar için 4 sütunlu itiraz CSV'si (rezervasyon no, neden, beklenen, kesilen) ya da kopyalanabilir itiraz metni (isteğe bağlı fatura no/dönem ve tesis adıyla).
 - "Try with sample data" ile uydurma örnek verilerle (`lib/sample.ts`) tüm akış denenebilir.
 
 ## Stack ve gerekçe
 Next.js (App Router) + TypeScript + Tailwind. **Prisma/SQLite yok:** MVP kapsamı sunucu tarafı depolamayı açıkça dışarıda bırakıyor;
-dosyalar yalnızca tarayıcıda okunur, hiçbir veri sunucuya gitmez. Kalıcı olan tek şey sütun eşlemeleri, sözleşme oranı ve para birimi (`localStorage`).
+dosyalar yalnızca tarayıcıda okunur, hiçbir veri sunucuya gitmez. Kalıcı olanlar: sütun eşlemeleri, durum anlamları, sözleşme oranı, para birimi ve tesis adı (`localStorage`).
 
 ## Çalıştırma
 ```bash
@@ -34,5 +37,6 @@ Yok.
 ## Eksikler / sınırlar
 - PDF fatura okunmaz (kapsam dışı); fatura CSV'ye çevrilmeli.
 - Tarih biçimi: `YYYY-MM-DD`, `GG.AA.YYYY`, `GG/AA/YYYY` (gün > 12 ise `AA/GG/YYYY`). Belirsiz eğik çizgili tarihler gün/ay kabul edilir.
-- Durum metinleri İngilizce/Türkçe anahtar kelimeyle tanınır ("cancel", "iptal", "no-show"); farklı PMS terimleri için durum eşleme ekranı yok.
+- Tamamen aynı iki PMS satırı (yanlışlıkla iki kez dışa aktarılmış) da oda sayılır ve toplanır; bu yalnızca "base above PMS" kontrolünü gevşetir.
+- Tek satırda birden çok oda gösteren PMS dökümünde faturadaki "oda-gece" sayısı gece sayısından büyük görünebilir (konaklama farkı).
 - Birden çok para birimi ve vergi dahil/hariç tutar ayrımı yok.

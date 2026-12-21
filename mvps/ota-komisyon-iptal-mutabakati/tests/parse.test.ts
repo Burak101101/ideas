@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nightsBetween, normalizeStatus, parseAmount, parseDate } from "@/lib/parse";
+import { nightsBetween, normalizeStatus, parseAmount, parseDate, distinctStatuses } from "@/lib/parse";
 
 describe("parseAmount", () => {
   it.each([
@@ -26,5 +26,23 @@ describe("normalizeStatus", () => {
   it.each([
     ["Cancelled", "cancelled"], ["canceled", "cancelled"], ["CANCELLATION", "cancelled"], ["İptal", "cancelled"],
     ["no-show", "noshow"], ["No Show", "noshow"], ["NOSHOW", "noshow"], ["Checked out", "active"], ["", "active"],
+    ["Gelmedi", "noshow"], ["Gelmeyen", "noshow"], ["Giriş yapmadı", "noshow"], ["İptal edildi", "cancelled"], ["Konaklama tamamlandı", "active"],
   ])("%s -> %s", (s, v) => expect(normalizeStatus(s)).toBe(v));
+});
+
+describe("status overrides", () => {
+  it("uses a user override before the built-in rules", () => {
+    expect(normalizeStatus("Gelmedi", { gelmedi: "active" })).toBe("active");
+    expect(normalizeStatus(" Walk away ", { "walk away": "noshow" })).toBe("noshow");
+    expect(normalizeStatus("Cancelled", { other: "active" })).toBe("cancelled");
+  });
+  it("lists distinct status values with counts and the detected meaning", () => {
+    expect(distinctStatuses(["Checked out", "checked out", "Gelmedi", "", "İptal"], {})).toEqual([
+      { key: "checked out", value: "Checked out", count: 2, status: "active", overridden: false },
+      { key: "gelmedi", value: "Gelmedi", count: 1, status: "noshow", overridden: false },
+      { key: "", value: "", count: 1, status: "active", overridden: false },
+      { key: "iptal", value: "İptal", count: 1, status: "cancelled", overridden: false },
+    ]);
+    expect(distinctStatuses(["Walk away"], { "walk away": "noshow" })[0]).toMatchObject({ status: "noshow", overridden: true });
+  });
 });

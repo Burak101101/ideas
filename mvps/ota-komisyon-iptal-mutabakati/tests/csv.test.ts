@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseCsv, toCsv } from "@/lib/csv";
+import { notCsvReason, parseCsv, toCsv } from "@/lib/csv";
 
 describe("parseCsv", () => {
   it("parses quoted fields, escaped quotes and CRLF", () => {
@@ -19,5 +19,18 @@ describe("parseCsv", () => {
 describe("toCsv", () => {
   it("quotes values with commas and quotes", () => {
     expect(toCsv([["a", 'b"c'], ["1,2", 3]])).toBe('a,"b""c"\r\n"1,2",3\r\n');
+  });
+});
+
+describe("notCsvReason (Y1)", () => {
+  it("rejects PDF and spreadsheet files with a hint", () => {
+    expect(notCsvReason("invoice.pdf", "%PDF-1.7\n...")).toMatch(/PDF/);
+    expect(notCsvReason("x.csv", "%PDF-1.4 binary")).toMatch(/PDF/);
+    expect(notCsvReason("invoice.xlsx", "PK\u0003\u0004....")).toMatch(/Excel|spreadsheet/);
+    expect(notCsvReason("data.bin", "ab\u0000cd")).toMatch(/CSV/);
+  });
+  it("accepts text CSV files", () => {
+    expect(notCsvReason("invoice.csv", "a,b\n1,2")).toBeNull();
+    expect(notCsvReason("export.txt", "a;b\n1;2")).toBeNull();
   });
 });

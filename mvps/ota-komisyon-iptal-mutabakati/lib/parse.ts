@@ -52,10 +52,36 @@ export function nightsBetween(checkIn: string | undefined, checkOut: string | un
 }
 
 export type Status = "active" | "cancelled" | "noshow";
+export type StatusOverrides = Record<string, Status>; // statusKey -> meaning chosen by the user
 
-export function normalizeStatus(raw: string | undefined): Status {
-  const s = (raw ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[\s_\-]/g, "");
-  if (/^(no?show|noshow|didnotarrive|notarrived)/.test(s) || s.includes("noshow")) return "noshow";
+/** Case-, accent- and whitespace-insensitive key for a status value. */
+export function statusKey(raw: string | undefined): string {
+  return (raw ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+export function detectStatus(raw: string | undefined): Status {
+  const s = statusKey(raw).replace(/[\s_\-]/g, "");
+  if (/^(no?show|didnotarrive|notarrived)/.test(s) || s.includes("noshow")) return "noshow";
+  // Turkish: "Gelmedi", "Gelmeyen", "Gelmemiş", "Giriş yapmadı"
+  if (/gelme(di|yen|mis|mı[sş])|girisyapmad/.test(s)) return "noshow";
   if (/cancel|iptal|storn|annul/.test(s)) return "cancelled";
   return "active";
+}
+
+export function normalizeStatus(raw: string | undefined, overrides: StatusOverrides = {}): Status {
+  return overrides[statusKey(raw)] ?? detectStatus(raw);
+}
+
+export type StatusValue = { key: string; value: string; count: number; status: Status; overridden: boolean };
+
+/** Distinct status values in a column, in order of first appearance. */
+export function distinctStatuses(values: string[], overrides: StatusOverrides): StatusValue[] {
+  const by = new Map<string, StatusValue>();
+  for (const v of values) {
+    const key = statusKey(v);
+    const cur = by.get(key);
+    if (cur) { cur.count++; continue; }
+    by.set(key, { key, value: v.trim(), count: 1, status: normalizeStatus(v, overrides), overridden: key in overrides });
+  }
+  return [...by.values()];
 }
