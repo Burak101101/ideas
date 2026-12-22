@@ -1,14 +1,16 @@
 ---
 status: in-progress
-day: 2
+day: 3
 ---
-## Son oturum (2026-12-21)
-- Build: geçti · Birim: 69/69 · E2E: 16/16
-- Ö1 düzeltildi: sütun tahmini puanlı ipuçlarına geçti (`lib/mapping.ts`); "Commissionable amount" → taban, "Commission" → komisyon; PMS'te "Channel"/"Kanal"/"Total" rezervasyon no sayılmıyor. Aynı sütun iki alana seçilirse uyarı (`duplicateColumns`). Gerçekçi başlık setleriyle birim testleri eklendi.
-- Ö2 düzeltildi: aynı rezervasyon numaralı PMS satırları toplanıyor (`mergePms`); kısmi iptal ve tamamı no-show/iptal grup kuralları; tabloda "N PMS rows".
-- Ö3 düzeltildi: Türkçe no-show terimleri ("Gelmedi", "Gelmeyen", "Giriş yapmadı") tanınıyor; PMS panelinde dosyadaki durum değerleri adetleriyle listeleniyor, anlamı elle değiştirilebiliyor ve hatırlanıyor.
-- Y1: PDF / Excel / ikili dosyada açıklayıcı hata. Y2: `app/icon.svg` (favicon 404 yok). Y3: itiraz metnine isteğe bağlı fatura no/dönem ve tesis adı. Y4: sözleşme oranının altındaki komisyon artık şüpheli değil.
-- Tester'ın Türkçe otel senaryosunu tekrar eden e2e (`e2e/realistic.spec.ts`).
+## Son oturum (2026-12-22)
+- Build: geçti · Birim: 81/81 · E2E: 24/24
+- K1 düzeltildi: `toCsv` formül olarak çalışabilecek hücrelerin başına `'` ekliyor (`= + - @`, sekme, CR ve tam genişlikli biçimler; düz negatif sayılar hariç). `;` ve sekme içeren hücreler de tırnaklanıyor.
+- Ö1 düzeltildi: "Channel booking no" gibi başlıklar PMS'in kendi numarasından önce geliyor; iki dosya yüklüyken en çok ortak numara içeren sütun seçiliyor (`bestIdColumns`, elle seçim korunur). Eşleşme %50'nin altındaysa uyarı ve tek tıkla düzeltme önerisi var.
+- Y1 düzeltildi: fazla ödemesi 0 olan şüpheli satırlar "tümünü seç"e girmiyor (ekranda not var); elle seçilirse itiraz metninde kredi istemeyen ayrı bölümde.
+- Y2 düzeltildi: "Final amount" "Original amount"tan önce geliyor. Yüzde/oran sütunları artık kesilen komisyon sayılmıyor.
+- Ek: beklenen komisyon hesaplanamadığında itirazda "0.00" yazılmıyor (CSV'de boş). Eşleme kaydı artık yalnızca elle seçilen alanları tutuyor.
+- Ek: "Status values" listesinde durum adı görünmüyordu (açılır kutu tüm satırı kaplıyordu, CSS katman sorunu); düzeltildi.
+- Yeni e2e: `e2e/review3.spec.ts`.
 
 ## Sıradaki işler
 - Satır bazında "itiraz edildi / kabul edildi" işareti (tarayıcıda).

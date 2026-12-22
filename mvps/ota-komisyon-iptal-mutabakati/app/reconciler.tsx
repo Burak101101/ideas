@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import FilePanel, { type Loaded } from "./file-panel";
 import { downloadText } from "./download";
 import { notCsvReason, parseCsv, toCsv } from "@/lib/csv";
-import { applyMapping, guessMapping, loadMapping, missingRequired, saveMapping, type Role } from "@/lib/mapping";
+import { applyMapping, bestIdColumns, guessMapping, idOverlap, loadMapping, missingRequired, saveMapping, type Role } from "@/lib/mapping";
 import { distinctStatuses, parseAmount, type Status, type StatusOverrides } from "@/lib/parse";
 import {
   CATEGORY_LABEL, disputeRows, disputeText, reasonText, reconcile, summarize, toInvoiceLine, toPmsLine, totalOverpaid,
@@ -23,13 +23,25 @@ function load(role: Role, name: string, text: string): Loaded | string {
   if (notCsv) return notCsv;
   const table = parseCsv(text);
   if (!table.headers.length || !table.rows.length) return "This file has no rows. Save the report as CSV with a header row and try again.";
-  const mapping = loadMapping(role, table.headers) ?? guessMapping(role, table.headers);
-  saveMapping(role, table.headers, mapping);
-  return { name, table, mapping };
+  const chosen = loadMapping(role, table.headers) ?? {};
+  return { name, table, chosen, mapping: { ...guessMapping(role, table.headers), ...chosen } };
+}
+
+type Files = Record<Role, Loaded | null>;
+
+/** With both files loaded, picks the reservation number columns that actually match, unless the user chose them. */
+function alignIds(f: Files): Files {
+  if (!f.invoice || !f.pms) return f;
+  const best = bestIdColumns(f.invoice, f.pms, { invoice: "id" in f.invoice.chosen, pms: "id" in f.pms.chosen });
+  if (!best) return f;
+  return {
+    invoice: { ...f.invoice, mapping: { ...f.invoice.mapping, id: best.invoice } },
+    pms: { ...f.pms, mapping: { ...f.pms.mapping, id: best.pms } },
+  };
 }
 
 export default function Reconciler() {
-  const [files, setFiles] = useState<Record<Role, Loaded | null>>({ invoice: null, pms: null });
+  const [files, setFiles] = useState<Files>({ invoice: null, pms: null });
   const [errors, setErrors] = useState<Record<Role, string | null>>({ invoice: null, pms: null });
   const [rate, setRate] = useState("");
   const [currency, setCurrency] = useState("");
@@ -67,7 +79,7 @@ export default function Reconciler() {
       setFiles((f) => ({ ...f, [role]: null }));
     } else {
       setErrors((e) => ({ ...e, [role]: null }));
-      setFiles((f) => ({ ...f, [role]: r }));
+      setFiles((f) => alignIds({ ...f, [role]: r }));
     }
     setSelected(new Set());
     setShowText(false);
@@ -82,9 +94,9 @@ export default function Reconciler() {
     setFiles((f) => {
       const cur = f[role];
       if (!cur) return f;
-      const mapping = { ...cur.mapping, [key]: header };
-      saveMapping(role, cur.table.headers, mapping);
-      return { ...f, [role]: { ...cur, mapping } };
+      const chosen = { ...cur.chosen, [key]: header };
+      saveMapping(role, cur.table.headers, chosen);
+      return { ...f, [role]: { ...cur, chosen, mapping: { ...cur.mapping, [key]: header } } };
     });
   }
 
@@ -108,6 +120,14 @@ export default function Reconciler() {
     );
   }, [ready, files, contractRate, rateError, overrides]);
 
+  // Few or no matches usually means the wrong reservation number column (or files for different periods).
+  const lowMatch = useMemo(() => {
+    if (!ready || !files.invoice || !files.pms) return null;
+    const { invoice: i, pms: p } = files;
+    const o = idOverlap(i.table, i.mapping.id, p.table, p.mapping.id);
+    return o.total > 0 && o.matched * 2 < o.total ? { ...o, better: bestIdColumns(i, p) } : null;
+  }, [ready, files]);
+
   const pmsStatuses = useMemo(() => {
     const p = files.pms;
     const col = p?.mapping.status ? p.table.headers.indexOf(p.mapping.status) : -1;
@@ -120,7 +140,9 @@ export default function Reconciler() {
   const chosen = rows.filter((r) => r.category === "suspect" && selected.has(r.key));
   const visible = filter === "all" ? [...rows].sort((a, b) => CATS.indexOf(a.category) - CATS.indexOf(b.category)) : rows.filter((r) => r.category === filter);
   const suspects = rows.filter((r) => r.category === "suspect");
-  const allSelected = suspects.length > 0 && suspects.every((r) => selected.has(r.key));
+  const claimable = suspects.filter((r) => r.overpaid > 0);
+  const zeroCount = suspects.length - claimable.length;
+  const allSelected = claimable.length > 0 && claimable.every((r) => selected.has(r.key));
 
   function toggle(key: string) {
     setSelected((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
@@ -161,6 +183,23 @@ export default function Reconciler() {
 
       {ready && (
         <section className="space-y-4" aria-label="Results">
+          {lowMatch && (
+            <div role="alert" className="card space-y-2 border-amber text-sm" data-testid="match-warning">
+              <p>
+                <strong>{lowMatch.matched === 0 ? "None" : `Only ${lowMatch.matched}`} of the {lowMatch.total} reservation numbers on the invoice {lowMatch.matched === 1 ? "was" : "were"} found in the PMS file.</strong>{" "}
+                Check that “Reservation number” points to the booking site&apos;s number in both files, and that the files cover the same period.
+              </p>
+              {lowMatch.better && (
+                <button type="button" className="btn-ghost" onClick={() => {
+                  const b = lowMatch.better!;
+                  if (b.invoice !== files.invoice?.mapping.id) onMap("invoice", "id", b.invoice);
+                  if (b.pms !== files.pms?.mapping.id) onMap("pms", "id", b.pms);
+                }}>
+                  Match “{lowMatch.better.invoice}” with “{lowMatch.better.pms}” ({lowMatch.better.matched} of {lowMatch.better.total} found)
+                </button>
+              )}
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="summary">
             {CATS.map((c) => (
               <button key={c} type="button" onClick={() => setFilter(filter === c ? "all" : c)} aria-pressed={filter === c}
@@ -182,6 +221,12 @@ export default function Reconciler() {
             <button type="button" className="btn-ghost" disabled={!chosen.length} onClick={copyText}>{copied ? "Copied" : "Copy dispute text"}</button>
             <button type="button" className="btn-ghost" disabled={!chosen.length} onClick={() => setShowText((v) => !v)}>{showText ? "Hide text" : "Show text"}</button>
           </div>
+          {zeroCount > 0 && (
+            <p className="text-xs text-ink/60" data-testid="zero-note">
+              {zeroCount === 1 ? "1 suspect line has" : `${zeroCount} suspect lines have`} no overpaid amount and {zeroCount === 1 ? "is" : "are"} left out of “select all”.
+              You can still tick {zeroCount === 1 ? "it" : "them"}; the dispute text lists such lines separately, without asking for a credit.
+            </p>
+          )}
           <div className="flex flex-wrap gap-4">
             <label className="block">
               <span className="label">Invoice number / period (optional)</span>
@@ -203,8 +248,8 @@ export default function Reconciler() {
               <thead className="bg-paper text-left text-xs uppercase tracking-wide text-ink/70">
                 <tr>
                   <th className="p-2">
-                    <input type="checkbox" aria-label="Select all suspect lines" checked={allSelected} disabled={!suspects.length}
-                      onChange={() => setSelected(allSelected ? new Set() : new Set(suspects.map((r) => r.key)))} />
+                    <input type="checkbox" aria-label="Select all suspect lines" checked={allSelected} disabled={!claimable.length}
+                      onChange={() => setSelected(allSelected ? new Set() : new Set(claimable.map((r) => r.key)))} />
                   </th>
                   <th className="p-2">Reservation</th>
                   <th className="p-2">Result</th>

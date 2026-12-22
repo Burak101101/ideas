@@ -130,4 +130,24 @@ describe("dispute output", () => {
     expect(t).toContain("Seaside Rooms");
     expect(disputeText(rows, "EUR")).toContain("the latest commission invoice");
   });
+  it("asks no credit for lines without an overpaid amount (Y1)", () => {
+    const rows = reconcile([{ ...inv("A1", 100, 15), nights: 3 }, inv("A2", 200, 36)], [{ ...pms("A1", 100), nights: 2 }, pms("A2", 200)], 15);
+    expect(rows[0]).toMatchObject({ category: "suspect", reasons: ["stay"], overpaid: 0 });
+    const t = disputeText(rows, "EUR");
+    const [claims, info] = t.split("no credit amount");
+    expect(claims).toContain("Reservation A2");
+    expect(claims).not.toContain("Reservation A1");
+    expect(info).toContain("Reservation A1: stay mismatch");
+    expect(t).not.toContain("difference EUR 0.00");
+    const only = disputeText([rows[0]], "EUR");
+    expect(only).not.toContain("issue a credit");
+    expect(only).not.toContain("Total requested");
+    expect(only).toContain("Reservation A1");
+  });
+  it("does not present an unknown expected commission as zero", () => {
+    const rows = reconcile([{ id: "A1", nights: null, amount: null, commission: 15 }], [{ ...pms("A1", 100, "noshow"), fee: 50 }], null);
+    expect(rows[0].expected).toBeNull();
+    expect(disputeRows(rows)[1]).toEqual(["A1", "no-show", "", "15.00"]);
+    expect(disputeText(rows)).not.toContain("expected 0.00");
+  });
 });

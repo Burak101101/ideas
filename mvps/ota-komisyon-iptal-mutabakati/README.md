@@ -6,7 +6,8 @@ tarayıcıda karşılaştırır, rezervasyon numarasıyla eşleştirir ve fazla 
 ## Ne yapıyor
 - İki CSV yükleme (virgül, noktalı virgül ya da sekme ayraçlı; tırnaklı alanlar, BOM, CRLF desteklenir).
 - PDF / Excel / ikili dosya yüklenirse tablo yerine "CSV'ye çevirin" mesajı gösterilir.
-- Her dosya için sütun eşleme; başlıklardan puanlı otomatik tahmin (ör. "Commissionable amount" → taban, "Commission" → komisyon; "Kanal"/"Channel" rezervasyon no sayılmaz). Aynı sütun iki alana seçilirse uyarı çıkar. Eşleme, başlık imzasına göre `localStorage`'da saklanır — aynı başlıklı dosya tekrar yüklenince otomatik dolar.
+- Her dosya için sütun eşleme; başlıklardan puanlı otomatik tahmin (ör. "Commissionable amount" → taban, "Commission" → komisyon; "Kanal"/"Channel" rezervasyon no sayılmaz). Aynı sütun iki alana seçilirse uyarı çıkar. Elle yapılan sütun seçimleri, başlık imzasına göre `localStorage`'da saklanır — aynı başlıklı dosya tekrar yüklenince otomatik dolar (elle seçilmeyen alanlar yeniden tahmin edilir).
+- Rezervasyon numarası sütunu içerikten de doğrulanır: iki dosya yüklenince, elle seçilmemişse, en çok ortak numara içeren sütunlar seçilir (PMS'in kendi numarası ile acente numarası ayrı sütunlardaysa). Fatura numaralarının yarısından azı PMS'te bulunursa uyarı ve varsa tek tıkla düzeltme önerisi çıkar.
 - PMS'teki durum değerleri dosyadan listelenir; her birinin anlamı (stayed / cancelled / no-show) elle değiştirilebilir ve `localStorage`'da hatırlanır. Türkçe "İptal", "Gelmedi", "Gelmeyen", "Giriş yapmadı" kendiliğinden tanınır.
 - Aynı rezervasyon numaralı birden çok PMS satırı (oda başına bir satır) toplanır: en az bir oda kaldıysa tutar = kalan odaların tutarı + iptal/no-show odalarında tahsil edilen ücret; hiçbiri kalmadıysa grup no-show/iptal sayılır ve ücretler toplanır.
 - Sınıflandırma: **Matched**, **Suspect**, **Not in PMS** (yalnızca faturada), **Not on invoice** (yalnızca PMS'te).
@@ -14,7 +15,8 @@ tarayıcıda karşılaştırır, rezervasyon numarasıyla eşleştirir ve fazla 
   `base above PMS` (komisyon tabanı PMS tutarından yüksek), `rate mismatch` (sözleşme oranından **yüksek** oran; düşük oran şüpheli sayılmaz), `duplicate charge` (aynı rezervasyon faturada iki kez).
 - Beklenen komisyon = oran × min(fatura tutarı, PMS tutarı). Oran: girilen sözleşme oranı; boşsa satırın kendi efektif oranı (o durumda oran kontrolü yapılmaz).
   İptal/no-show için yalnızca PMS'teki "tahsil edilen ceza/ücret" sütunu (isteğe bağlı) komisyona tabidir; sütun yoksa beklenen 0.
-- Şüpheli satırları seçip tahmini fazla ödeme toplamı; seçili satırlar için 4 sütunlu itiraz CSV'si (rezervasyon no, neden, beklenen, kesilen) ya da kopyalanabilir itiraz metni (isteğe bağlı fatura no/dönem ve tesis adıyla).
+- Şüpheli satırları seçip tahmini fazla ödeme toplamı; seçili satırlar için 4 sütunlu itiraz CSV'si (rezervasyon no, neden, beklenen, kesilen) ya da kopyalanabilir itiraz metni (isteğe bağlı fatura no/dönem ve tesis adıyla). Fazla ödemesi olmayan şüpheli satırlar "tümünü seç"e girmez; elle seçilirse metinde ayrı, kredi istemeyen bölümde listelenir. Beklenen komisyon hesaplanamıyorsa CSV hücresi boş kalır.
+- İndirilen CSV'de `=`, `+`, `-`, `@` ile başlayan metinler başına `'` eklenerek etkisizleştirilir (formül enjeksiyonu; düz negatif sayılar hariç).
 - "Try with sample data" ile uydurma örnek verilerle (`lib/sample.ts`) tüm akış denenebilir.
 
 ## Stack ve gerekçe

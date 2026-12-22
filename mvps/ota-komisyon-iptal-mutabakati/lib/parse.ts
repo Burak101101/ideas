@@ -25,6 +25,9 @@ export function parseAmount(raw: string | undefined): number | null {
   return neg ? -n : n;
 }
 
+/** Reservation numbers are compared without a leading "#", spaces or letter case. */
+export const normId = (s: string) => s.trim().replace(/^#/, "").replace(/\s+/g, "").toUpperCase();
+
 /** Parses YYYY-MM-DD, DD.MM.YYYY, DD/MM/YYYY (MM/DD/YYYY when the day part is > 12). Returns a UTC day number. */
 export function parseDate(raw: string | undefined): number | null {
   if (!raw) return null;

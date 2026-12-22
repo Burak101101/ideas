@@ -3,7 +3,7 @@ import { duplicateColumns, FIELDS, missingRequired, type Mapping, type Role } fr
 import type { Status, StatusValue } from "@/lib/parse";
 import type { Table } from "@/lib/csv";
 
-export type Loaded = { name: string; table: Table; mapping: Mapping };
+export type Loaded = { name: string; table: Table; mapping: Mapping; chosen: Mapping }; // chosen: only the fields the user set by hand
 
 const TITLE: Record<Role, string> = { invoice: "Commission invoice", pms: "Reservation export (PMS)" };
 const HELP: Record<Role, string> = {

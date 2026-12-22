@@ -1,4 +1,4 @@
-import { nightsBetween, normalizeStatus, parseAmount, type Status, type StatusOverrides } from "./parse";
+import { nightsBetween, normId, normalizeStatus, parseAmount, type Status, type StatusOverrides } from "./parse";
 
 export type Category = "matched" | "suspect" | "notInPms" | "notOnInvoice";
 export type Reason = "duplicate" | "cancelled" | "noshow" | "stay" | "base" | "rate";
@@ -35,7 +35,6 @@ export type ResultRow = {
 };
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
-const normId = (s: string) => s.trim().replace(/^#/, "").replace(/\s+/g, "").toUpperCase();
 
 export function toInvoiceLine(r: Record<string, string>): InvoiceLine {
   const nights = r.nights ? parseAmount(r.nights) : nightsBetween(r.checkIn, r.checkOut);
@@ -157,7 +156,7 @@ export function totalOverpaid(rows: ResultRow[]): number {
 export function disputeRows(rows: ResultRow[]): (string | number)[][] {
   return [
     ["Reservation number", "Reason", "Expected commission", "Charged commission"],
-    ...rows.map((r) => [r.id, reasonText(r), (r.expected ?? 0).toFixed(2), (r.charged ?? 0).toFixed(2)]),
+    ...rows.map((r) => [r.id, reasonText(r), r.expected?.toFixed(2) ?? "", (r.charged ?? 0).toFixed(2)]),
   ];
 }
 
@@ -167,16 +166,20 @@ export function disputeText(rows: ResultRow[], currency = "", meta: DisputeMeta 
   const ref = meta.invoiceRef?.trim();
   const property = meta.property?.trim();
   const c = currency ? `${currency} ` : "";
-  const lines = rows.map((r) =>
-    `- Reservation ${r.id}: ${reasonText(r)}. Charged ${c}${(r.charged ?? 0).toFixed(2)}, expected ${c}${(r.expected ?? 0).toFixed(2)} (difference ${c}${r.overpaid.toFixed(2)}).`);
+  // Only lines with an overpaid amount ask for a credit; the rest are listed separately (Y1).
+  const claims = rows.filter((r) => r.overpaid > 0);
+  const info = rows.filter((r) => r.overpaid <= 0);
+  const line = (r: ResultRow) => `- Reservation ${r.id}: ${reasonText(r)}. Charged ${c}${(r.charged ?? 0).toFixed(2)}`;
+  const claimLines = claims.map((r) => `${line(r)}, expected ${c}${(r.expected ?? 0).toFixed(2)} (difference ${c}${r.overpaid.toFixed(2)}).`);
+  const infoLines = info.map((r) => `${line(r)}.`);
   return [
     "Hello,",
     "",
-    `While checking ${ref ? `commission invoice ${ref}` : "the latest commission invoice"} against our reservation records${property ? ` for ${property}` : ""}, we found the following lines that look incorrect. Please review and issue a credit for the difference:`,
+    `While checking ${ref ? `commission invoice ${ref}` : "the latest commission invoice"} against our reservation records${property ? ` for ${property}` : ""}, we found the following lines that look incorrect. ${claims.length ? "Please review and issue a credit for the difference" : "Please check them against your records"}:`,
     "",
-    ...lines,
-    "",
-    `Total requested: ${c}${totalOverpaid(rows).toFixed(2)}`,
+    ...(claims.length ? [...claimLines, "", `Total requested: ${c}${totalOverpaid(claims).toFixed(2)}`] : infoLines),
+    ...(claims.length && info.length
+      ? ["", "These lines also differ from our records. Please check them; no credit amount is included for them above:", "", ...infoLines] : []),
     "",
     "Thank you.",
     ...(property ? [property] : []),

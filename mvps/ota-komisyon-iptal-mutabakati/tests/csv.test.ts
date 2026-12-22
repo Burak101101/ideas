@@ -22,6 +22,22 @@ describe("toCsv", () => {
   });
 });
 
+describe("toCsv formula escaping (K1)", () => {
+  const cell = (s: string | number) => parseCsv("h\r\n" + toCsv([[s]])).rows[0][0];
+  it("neutralises cells that a spreadsheet would run as a formula", () => {
+    expect(toCsv([['=HYPERLINK("http://example.invalid","x")']])).toBe('"\'=HYPERLINK(""http://example.invalid"",""x"")"\r\n');
+    for (const s of ["=1+1", "+SUM(1+1)", "-1+1", "@SUM(A1)", " =1+1", "\t=1+1", "\r=1+1", "\uFF1D1+1"])
+      expect(toCsv([[s]]).replace(/^"/, "").startsWith("'"), JSON.stringify(s)).toBe(true);
+  });
+  it("leaves plain negative numbers and ordinary text alone", () => {
+    expect(toCsv([["-5.00", -3, "BK-1", "a=b"]])).toBe("-5.00,-3,BK-1,a=b\r\n");
+    expect(cell("BK-1")).toBe("BK-1");
+  });
+  it("quotes semicolons and tabs so a formula cannot start a new cell in other locales", () => {
+    expect(toCsv([["x;=1+1", "y\t=1+1"]])).toBe('"x;=1+1","y\t=1+1"\r\n');
+  });
+});
+
 describe("notCsvReason (Y1)", () => {
   it("rejects PDF and spreadsheet files with a hint", () => {
     expect(notCsvReason("invoice.pdf", "%PDF-1.7\n...")).toMatch(/PDF/);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyMapping, duplicateColumns, guessMapping, missingRequired } from "@/lib/mapping";
+import { applyMapping, bestIdColumns, duplicateColumns, guessMapping, idOverlap, missingRequired, type Mapping } from "@/lib/mapping";
 import { parseCsv } from "@/lib/csv";
 import { SAMPLE_INVOICE, SAMPLE_PMS } from "@/lib/sample";
 
@@ -38,6 +38,20 @@ describe("guessMapping", () => {
   it("prefers a specific room revenue column over a generic total", () => {
     expect(guessMapping("pms", ["Total", "Room revenue", "Status"]).amount).toBe("Room revenue");
   });
+  it("prefers the channel's booking number over the PMS's own number", () => {
+    expect(guessMapping("pms", ["Res #", "Channel", "Channel booking no", "Room total", "Status"]).id).toBe("Channel booking no");
+    expect(guessMapping("pms", ["Rezervasyon No", "Kanal", "Kanal Rezervasyon No", "Oda Tutarı", "Durum"]).id).toBe("Kanal Rezervasyon No");
+    expect(guessMapping("pms", ["Channel code", "Reservation No", "Total", "Status"]).id).toBe("Reservation No");
+  });
+  it("takes the final amount, not the original one, as the base", () => {
+    const h = ["Reservation number", "Commission %", "Original amount", "Final amount", "Commission amount"];
+    expect(guessMapping("invoice", h)).toMatchObject({ amount: "Final amount", commission: "Commission amount" });
+    expect(guessMapping("invoice", ["ID", "Original amount", "Commission"]).amount).toBe("Original amount");
+  });
+  it("never takes a percentage column as the commission charged", () => {
+    expect(guessMapping("invoice", ["ID", "Commission %", "Amount", "Final commission amount"])).toMatchObject({ amount: "Amount", commission: "Final commission amount" });
+    for (const h of ["Commission (%)", "Commission rate", "Komisyon oranı"]) expect(guessMapping("invoice", ["ID", h]).commission).toBe("");
+  });
   it("reports a column chosen for two fields", () => {
     expect(duplicateColumns("invoice", { id: "Ref", amount: "Commission", commission: "Commission" }))
       .toEqual([["Commission", ["Commissionable amount", "Commission charged"]]]);
@@ -51,5 +65,32 @@ describe("guessMapping", () => {
 describe("applyMapping", () => {
   it("builds records and leaves unmapped fields empty", () => {
     expect(applyMapping(["a", "b"], [["1", "2"]], { id: "b", amount: "a", status: "" })).toEqual([{ id: "2", amount: "1", status: "" }]);
+  });
+});
+
+describe("reservation number columns chosen by content (Ö1)", () => {
+  const inv = parseCsv("Reservation number,Final amount,Commission\n4001,100,15\n4002,100,15\n4003,100,15");
+  const run = (pmsCsv: string, pmsId?: string) => {
+    const pms = parseCsv(pmsCsv);
+    const im: Mapping = guessMapping("invoice", inv.headers);
+    const pm: Mapping = { ...guessMapping("pms", pms.headers), ...(pmsId ? { id: pmsId } : {}) };
+    return { best: bestIdColumns({ table: inv, mapping: im }, { table: pms, mapping: pm }), overlap: idOverlap(inv, im.id, pms, pm.id) };
+  };
+  it("counts distinct invoice numbers found in the PMS column", () => {
+    const pms = parseCsv("No\n#4001\n4001\n 4002 \n");
+    expect(idOverlap(inv, "Reservation number", pms, "No")).toEqual({ matched: 2, total: 3 });
+    expect(idOverlap(inv, "Reservation number", pms, "")).toEqual({ matched: 0, total: 3 });
+  });
+  it("finds the matching column whatever it is called", () => {
+    const r = run("Res #,Source text,Room total,Status\nR-1,4001,100,Out\nR-2,4002,100,Out\nR-3,,100,Out");
+    expect(r.overlap).toEqual({ matched: 0, total: 3 });
+    expect(r.best).toEqual({ invoice: "Reservation number", pms: "Source text", matched: 2, total: 3 });
+  });
+  it("keeps the current choice when no column does better", () => {
+    expect(run("Res #,Other,Room total,Status\n4001,4001,100,Out").best).toBeNull();
+    expect(run("Res #,Other,Room total,Status\nR-1,X,100,Out").best).toBeNull();
+  });
+  it("does not offer a column that is already used for another field", () => {
+    expect(run("Res #,Room total,Status\nR-1,4001,Out\nR-2,4002,Out").best).toBeNull();
   });
 });

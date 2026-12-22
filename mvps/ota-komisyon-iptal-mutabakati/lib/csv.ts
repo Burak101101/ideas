@@ -46,11 +46,20 @@ export function parseCsv(input: string): Table {
   return { headers: head.map((h) => h.trim()), rows: rows.map((r) => r.map((c) => c.trim())) };
 }
 
+/** A spreadsheet may run a cell starting with one of these as a formula (including the full-width forms). */
+const FORMULA_START = /^(\s*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]|[\t\r\n])/;
+const PLAIN_NEGATIVE = /^-\d+(\.\d+)?$/;
+
+/**
+ * Writes comma-separated CSV. Text that could run as a formula gets a leading apostrophe, because the values
+ * come from files made by others. Semicolons and tabs are quoted too: some locales split on them.
+ */
 export function toCsv(rows: (string | number)[][]): string {
   return rows
     .map((r) => r.map((c) => {
-      const s = String(c);
-      return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      const raw = String(c);
+      const s = FORMULA_START.test(raw) && !PLAIN_NEGATIVE.test(raw) ? `'${raw}` : raw;
+      return /[",;\t\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     }).join(","))
     .join("\r\n") + "\r\n";
 }
