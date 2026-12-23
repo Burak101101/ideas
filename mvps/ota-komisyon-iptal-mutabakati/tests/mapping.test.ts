@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { applyMapping, bestIdColumns, duplicateColumns, guessMapping, idOverlap, missingRequired, type Mapping } from "@/lib/mapping";
-import { parseCsv } from "@/lib/csv";
+import { applyMapping, bestIdColumns, duplicateColumns, findHeaderRow, guessMapping, idOverlap, missingRequired, type Mapping } from "@/lib/mapping";
+import { parseCsv, parseRecords } from "@/lib/csv";
 import { SAMPLE_INVOICE, SAMPLE_PMS } from "@/lib/sample";
 
 describe("guessMapping", () => {
@@ -92,5 +92,19 @@ describe("reservation number columns chosen by content (Ö1)", () => {
   });
   it("does not offer a column that is already used for another field", () => {
     expect(run("Res #,Room total,Status\nR-1,4001,Out\nR-2,4002,Out").best).toBeNull();
+  });
+});
+
+describe("findHeaderRow (Y3)", () => {
+  const find = (csv: string, known?: (h: string[]) => boolean) => findHeaderRow("invoice", parseRecords(csv), known);
+  it("skips description lines above the header", () => {
+    expect(find("Commission invoice INV-1\nPeriod,2026-11\nReservation number,Amount,Commission\nT1,100,15")).toBe(2);
+  });
+  it("keeps the first row when it is a header or nothing looks better", () => {
+    expect(find("Reservation number,Amount,Commission\nT1,100,15")).toBe(0);
+    expect(find("Ref,Gross,Cut\nT1,100,15")).toBe(0);
+  });
+  it("recognises a header the user has mapped before", () => {
+    expect(find("INV-1\nRef,Gross,Cut\nT1,100,15", (h) => h[0] === "Ref")).toBe(1);
   });
 });

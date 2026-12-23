@@ -1,5 +1,5 @@
 import type { Table } from "./csv";
-import { normId } from "./parse";
+import { isTotalLabel, normId } from "./parse";
 
 export type Role = "invoice" | "pms";
 
@@ -94,12 +94,26 @@ export function missingRequired(role: Role, m: Mapping): string[] {
   return FIELDS[role].filter((f) => f.required && !m[f.key]).map((f) => f.label);
 }
 
+/**
+ * Finds the header among the first rows: reports often start with a title or period line. `known` recognises headers
+ * the user has mapped before. The first row is kept unless a later one clearly looks more like a header.
+ */
+export function findHeaderRow(role: Role, records: string[][], known: (headers: string[]) => boolean = () => false): number {
+  const total = FIELDS[role].filter((f) => f.required).length;
+  let best = 0, most = 0;
+  records.slice(0, 20).forEach((r, i) => {
+    const s = known(r) ? total + 1 : total - missingRequired(role, guessMapping(role, r)).length;
+    if (s > most && (i === 0 || s >= 2)) { most = s; best = i; }
+  });
+  return best;
+}
+
 export type Side = { table: Table; mapping: Mapping };
 export type IdChoice = { invoice: string; pms: string; matched: number; total: number };
 
 function idSet(t: Table, header: string): Set<string> {
   const i = header ? t.headers.indexOf(header) : -1;
-  return new Set(i < 0 ? [] : t.rows.map((r) => normId(r[i] ?? "")).filter(Boolean));
+  return new Set(i < 0 ? [] : t.rows.map((r) => r[i] ?? "").filter((v) => !isTotalLabel(v)).map(normId).filter(Boolean));
 }
 
 function overlap(a: Set<string>, b: Set<string>) {

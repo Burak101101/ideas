@@ -1,45 +1,103 @@
-/** Parses money-like strings: "1,234.50", "1.234,50", "€ 120", "(15.00)". Returns null when not a number. */
-export function parseAmount(raw: string | undefined): number | null {
-  if (raw == null) return null;
-  let s = raw.trim();
-  if (!s) return null;
+export type DecimalMark = "." | ",";
+
+/** Digits, separators and a leading minus only; "(15.00)" and "15.00-" are negative. Null when there is no digit. */
+function cleanNumber(raw: string | undefined): string | null {
+  let s = (raw ?? "").trim().replace(/\u2212/g, "-");
   let neg = false;
   if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
-  s = s.replace(/[^\d.,\-]/g, "");
-  if (s.startsWith("-")) { neg = !neg; s = s.slice(1); }
+  s = s.replace(/\p{L}+\.?/gu, "").replace(/[^\d.,\-]/g, ""); // the dot of "Rs." or "TL." is not a decimal point
+  if (/^-|\d[.,]?-$/.test(s)) { neg = !neg; s = s.replace(/^-|-$/, ""); }
   if (!/\d/.test(s)) return null;
-  const lastDot = s.lastIndexOf(".");
-  const lastComma = s.lastIndexOf(",");
-  if (lastDot >= 0 && lastComma >= 0) {
-    s = lastComma > lastDot ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
-  } else if (lastComma >= 0) {
-    const decimals = s.length - lastComma - 1;
-    const commas = s.split(",").length - 1;
-    s = commas === 1 && decimals !== 3 ? s.replace(",", ".") : s.replace(/,/g, "");
-  } else if (lastDot >= 0) {
-    const dots = s.split(".").length - 1;
-    if (dots > 1) s = s.replace(/\./g, "");
-  }
-  const n = Number(s);
-  if (!Number.isFinite(n)) return null;
-  return neg ? -n : n;
+  return neg ? `-${s}` : s;
 }
+
+/** The decimal mark a cleaned number shows; "ambiguous" for one separator with three digits after it ("1.500"). */
+function markOf(s: string): DecimalMark | "ambiguous" | null {
+  const dot = s.lastIndexOf("."), comma = s.lastIndexOf(",");
+  if (dot < 0 && comma < 0) return null;
+  if (dot >= 0 && comma >= 0) return dot > comma ? "." : ",";
+  const sep: DecimalMark = dot >= 0 ? "." : ",";
+  const parts = s.replace("-", "").split(sep);
+  if (parts.length > 2) return sep === "." ? "," : "."; // a repeated separator groups thousands
+  return parts[1].length === 3 && /^[1-9]\d{0,2}$/.test(parts[0]) ? "ambiguous" : sep;
+}
+
+/**
+ * Finds the decimal mark used in a set of amounts. `mark` is null without evidence or when values disagree;
+ * `ambiguous` is then the first value that could be read two ways.
+ */
+export function decimalMark(values: (string | undefined)[]): { mark: DecimalMark | null; ambiguous: string | null } {
+  const found = new Set<DecimalMark>();
+  let ambiguous: string | null = null;
+  for (const v of values) {
+    const c = cleanNumber(v);
+    const m = c == null ? null : markOf(c);
+    if (m === "ambiguous") ambiguous ??= v!.trim();
+    else if (m) found.add(m);
+  }
+  const mark = found.size === 1 ? [...found][0] : null;
+  return { mark, ambiguous: mark ? null : ambiguous };
+}
+
+/**
+ * Parses money-like strings: "1,234.50", "1.234,50", "€ 120", "(15.00)". Returns null when not a number.
+ * "1.500" / "1,500" are thousands unless `mark` says that separator is the decimal mark ("any": always decimal).
+ */
+export function parseAmount(raw: string | undefined, mark: DecimalMark | "any" | null = null): number | null {
+  const s = cleanNumber(raw);
+  if (s == null) return null;
+  let m = markOf(s);
+  if (m === "ambiguous") {
+    const sep: DecimalMark = s.includes(".") ? "." : ",";
+    m = mark === "any" || mark === sep ? sep : sep === "." ? "," : ".";
+  }
+  const n = Number(m === "," ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, ""));
+  return Number.isFinite(n) ? n : null;
+}
+
+/** "Total", "Grand total:", "Genel toplam": a summary row, not a reservation number. */
+export const isTotalLabel = (s: string) => !/\d/.test(s) && /\b(sub)?(totals?|toplam[ıi]?)(?![\p{L}])/iu.test(s);
 
 /** Reservation numbers are compared without a leading "#", spaces or letter case. */
 export const normId = (s: string) => s.trim().replace(/^#/, "").replace(/\s+/g, "").toUpperCase();
 
-/** Parses YYYY-MM-DD, DD.MM.YYYY, DD/MM/YYYY (MM/DD/YYYY when the day part is > 12). Returns a UTC day number. */
+const MONTHS = [
+  ["jan", "january", "oca", "ocak"], ["feb", "february", "sub", "subat"], ["mar", "march", "mart"], ["apr", "april", "nis", "nisan"],
+  ["may", "mayis"], ["jun", "june", "haz", "haziran"], ["jul", "july", "tem", "temmuz"], ["aug", "august", "agu", "agustos"],
+  ["sep", "sept", "september", "eyl", "eylul"], ["oct", "october", "eki", "ekim"], ["nov", "november", "kas", "kasim"], ["dec", "december", "ara", "aralik"],
+];
+
+/** "1 Nov 2026", "Nov 1, 2026", "01-Kas-26": day, month name and year, or null. */
+function monthNameDate(s: string): [number, number, number] | null {
+  const words = statusKey(s).replace(/ı/g, "i").split(/[\s,.\-/]+/);
+  const m = words.map((w) => MONTHS.findIndex((names) => names.includes(w))).find((i) => i >= 0);
+  if (m == null) return null;
+  const nums = words.filter((w) => /^(\d{1,2}|\d{4})$/.test(w));
+  const day = nums.find((w) => w.length <= 2);
+  const year = nums.find((w) => w.length === 4) ?? nums.filter((w) => w !== day || nums.indexOf(w) !== nums.lastIndexOf(w))[0];
+  if (!day || !year) return null;
+  return [year.length === 4 ? +year : 2000 + +year, m + 1, +day];
+}
+
+/**
+ * Parses YYYY-MM-DD, DD.MM.YYYY, DD/MM/YYYY (MM/DD/YYYY when the day part is > 12) and dates with an English or
+ * Turkish month name. Returns a UTC day number.
+ */
 export function parseDate(raw: string | undefined): number | null {
   if (!raw) return null;
   const s = raw.trim();
   let y: number, m: number, d: number;
-  let r = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
+  let r = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(s);
   if (r) { y = +r[1]; m = +r[2]; d = +r[3]; }
   else if ((r = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/.exec(s))) {
     let a = +r[1], b = +r[2];
     if (r[0].includes("/") && b > 12 && a <= 12) [a, b] = [b, a];
     d = a; m = b; y = +r[3];
-  } else return null;
+  } else {
+    const named = monthNameDate(s);
+    if (!named) return null;
+    [y, m, d] = named;
+  }
   if (m < 1 || m > 12 || d < 1 || d > 31) return null;
   const t = Date.UTC(y, m - 1, d);
   const check = new Date(t);

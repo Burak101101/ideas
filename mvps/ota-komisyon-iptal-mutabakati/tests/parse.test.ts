@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nightsBetween, normalizeStatus, parseAmount, parseDate, distinctStatuses } from "@/lib/parse";
+import { decimalMark, isTotalLabel, nightsBetween, normalizeStatus, parseAmount, parseDate, distinctStatuses } from "@/lib/parse";
 
 describe("parseAmount", () => {
   it.each([
@@ -45,4 +45,32 @@ describe("status overrides", () => {
     ]);
     expect(distinctStatuses(["Walk away"], { "walk away": "noshow" })[0]).toMatchObject({ status: "noshow", overridden: true });
   });
+});
+
+describe("thousands and decimals (Ö3)", () => {
+  it.each([
+    ["1.500", null, 1500], ["12.500", null, 12500], ["1,500", null, 1500], ["1.500", ".", 1.5], ["1.500", ",", 1500],
+    ["1,500", ".", 1500], ["1,500", ",", 1.5], ["0.125", null, 0.125], ["1500.125", null, 1500.125], ["12.125", "any", 12.125], ["12,125", "any", 12.125],
+    ["1.500 TL.", null, 1500], ["Rs. 500", null, 500], ["15.00-", null, -15], ["\u22121.500", null, -1500], [".50", null, 0.5],
+  ] as const)("%s with mark %s -> %s", (s, mark, n) => expect(parseAmount(s, mark)).toBe(n));
+  it("finds the decimal mark from the other values", () => {
+    expect(decimalMark(["1.500", "225,50"])).toEqual({ mark: ",", ambiguous: null });
+    expect(decimalMark(["22.125", "147.5"])).toEqual({ mark: ".", ambiguous: null });
+    expect(decimalMark(["1.500", "225"])).toEqual({ mark: null, ambiguous: "1.500" });
+    expect(decimalMark(["1.50", "1,50", "2.500"])).toEqual({ mark: null, ambiguous: "2.500" });
+    expect(decimalMark(["100", "", "x"])).toEqual({ mark: null, ambiguous: null });
+  });
+});
+
+describe("dates with month names (Y1)", () => {
+  it.each(["1 Nov 2026", "01-Nov-2026", "Nov 1, 2026", "Sun, 1 November 2026", "1 Kasım 2026", "1 Kas 26", "2026 Nov 1", "1 Nov 2026 14:00", "2026/11/01"])("%s", (s) =>
+    expect(parseDate(s)).toBe(parseDate("2026-11-01")));
+  it("rejects other text", () => {
+    for (const s of ["31 Nov 2026", "Nov 2026", "1 Foo 2026", "Mon 1 2026"]) expect(parseDate(s), s).toBeNull();
+  });
+});
+
+describe("isTotalLabel (Y2)", () => {
+  it.each([["Total", true], ["Grand total:", true], ["Subtotal", true], ["Toplam", true], ["TOTAL-77", false], ["BK-1", false], ["", false]])("%s -> %s", (s, v) =>
+    expect(isTotalLabel(s)).toBe(v));
 });

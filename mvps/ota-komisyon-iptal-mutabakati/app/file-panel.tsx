@@ -1,9 +1,38 @@
 "use client";
 import { duplicateColumns, FIELDS, missingRequired, type Mapping, type Role } from "@/lib/mapping";
 import type { Status, StatusValue } from "@/lib/parse";
-import type { Table } from "@/lib/csv";
+import type { Encoding, Table } from "@/lib/csv";
+import { parseAmount } from "@/lib/parse";
+import type { readingNotes } from "@/lib/reconcile";
 
-export type Loaded = { name: string; table: Table; mapping: Mapping; chosen: Mapping }; // chosen: only the fields the user set by hand
+export type Loaded = {
+  name: string;
+  encoding: Encoding;
+  records: string[][]; // the whole file, including lines above the header
+  headerRow: number;
+  table: Table;
+  mapping: Mapping;
+  chosen: Mapping; // only the fields the user set by hand
+};
+type Notes = ReturnType<typeof readingNotes>;
+
+/** How the file was read, where that could change the result. */
+function noteTexts(role: Role, l: Loaded, n: Notes): string[] {
+  const rows = (k: number) => `${k} row${k === 1 ? "" : "s"}`;
+  const out: string[] = [];
+  if (l.encoding === "windows-1254")
+    out.push("This file was not saved as UTF-8, so it was read as Turkish / Western Windows text. If letters look wrong, save it again as “CSV UTF-8”.");
+  for (const h of l.table.repeated) out.push(`“${h}” appears more than once in this file. Later columns are numbered; check that the right one is chosen.`);
+  if (l.mapping.id && n.skipped > 0) out.push(`${rows(n.skipped)} without a reservation number (such as a total) ${n.skipped === 1 ? "was" : "were"} skipped.`);
+  if (n.ambiguous) out.push(`“${n.ambiguous}” is read as ${parseAmount(n.ambiguous)}. If it should have three decimals, save the file with two decimals instead.`);
+  if (l.mapping.id && n.noNights > 0) {
+    const m = l.mapping;
+    out.push(m.nights || (m.checkIn && m.checkOut)
+      ? `Nights could not be read for ${rows(n.noNights)}, so length of stay is not checked there. Dates like 2026-11-01, 01.11.2026 or 1 Nov 2026 work.`
+      : `Length of stay is not checked: choose the nights column or both date columns of ${role === "invoice" ? "the invoice" : "the PMS file"}.`);
+  }
+  return out;
+}
 
 const TITLE: Record<Role, string> = { invoice: "Commission invoice", pms: "Reservation export (PMS)" };
 const HELP: Record<Role, string> = {
@@ -15,6 +44,8 @@ export default function FilePanel(props: {
   role: Role;
   loaded: Loaded | null;
   error: string | null;
+  notes: Notes | null;
+  onHeaderRow: (row: number) => void;
   onFile: (f: File) => void;
   onMap: (key: string, header: string) => void;
   statuses?: StatusValue[];
@@ -23,6 +54,7 @@ export default function FilePanel(props: {
   const { role, loaded, error, statuses } = props;
   const missing = loaded ? missingRequired(role, loaded.mapping) : [];
   const dups = loaded ? duplicateColumns(role, loaded.mapping) : [];
+  const notes = loaded && props.notes ? noteTexts(role, loaded, props.notes) : [];
   return (
     <section className="card space-y-3" aria-label={TITLE[role]} data-testid={`panel-${role}`}>
       <div>
@@ -44,6 +76,14 @@ export default function FilePanel(props: {
           <p className="text-sm" data-testid={`loaded-${role}`}>
             <span className="font-medium">{loaded.name}</span> · {loaded.table.rows.length} rows
           </p>
+          <label className="block">
+            <span className="text-xs text-ink/80">Header row (lines above it are ignored)</span>
+            <select className="field" aria-label="Header row" value={loaded.headerRow} onChange={(e) => props.onHeaderRow(Number(e.target.value))}>
+              {loaded.records.slice(0, Math.max(loaded.headerRow + 1, Math.min(20, loaded.records.length - 1))).map((r, i) => (
+                <option key={i} value={i}>{i + 1}: {r.filter(Boolean).join(" · ").slice(0, 80)}</option>
+              ))}
+            </select>
+          </label>
           <fieldset className="grid gap-2 sm:grid-cols-2">
             <legend className="label mb-2">{role === "invoice" ? "Invoice columns" : "PMS columns"}</legend>
             {FIELDS[role].map((f) => (
@@ -51,13 +91,18 @@ export default function FilePanel(props: {
                 <span className="text-xs text-ink/80">{f.label}{f.required ? " *" : ""}</span>
                 <select className="field" aria-label={f.label} value={loaded.mapping[f.key] ?? ""} onChange={(e) => props.onMap(f.key, e.target.value)}>
                   <option value="">— not in file —</option>
-                  {loaded.table.headers.map((h) => <option key={h} value={h}>{h}</option>)}
+                  {loaded.table.headers.filter(Boolean).map((h) => <option key={h} value={h}>{h}</option>)}
                 </select>
               </label>
             ))}
           </fieldset>
           {missing.length > 0 && (
             <p className="text-sm text-amber" data-testid={`missing-${role}`}>Choose a column for: {missing.join(", ")}</p>
+          )}
+          {notes.length > 0 && (
+            <ul className="list-disc space-y-1 pl-4 text-xs text-amber" data-testid={`notes-${role}`}>
+              {notes.map((t) => <li key={t}>{t}</li>)}
+            </ul>
           )}
           {dups.map(([col, labels]) => (
             <p key={col} role="alert" className="text-sm text-brick" data-testid={`duplicate-${role}`}>
@@ -88,7 +133,7 @@ export default function FilePanel(props: {
           )}
           <p className="text-xs text-ink/60">
             {role === "invoice"
-              ? "Nights are taken from the Nights column, or counted from check-in and check-out."
+              ? "Nights are taken from the Nights column, or counted from check-in and check-out. Rows with the same reservation number (rooms, credits) are added up."
               : "Rows with the same reservation number (one per room) are added up. The fee column is optional: commission is allowed only on a fee you actually collected."}
           </p>
         </>

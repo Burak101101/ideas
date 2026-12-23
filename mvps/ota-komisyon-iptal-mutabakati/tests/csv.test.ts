@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { notCsvReason, parseCsv, toCsv } from "@/lib/csv";
+import { decodeCsv, notCsvReason, parseCsv, parseRecords, toCsv, toTable } from "@/lib/csv";
 
 describe("parseCsv", () => {
   it("parses quoted fields, escaped quotes and CRLF", () => {
@@ -48,5 +48,41 @@ describe("notCsvReason (Y1)", () => {
   it("accepts text CSV files", () => {
     expect(notCsvReason("invoice.csv", "a,b\n1,2")).toBeNull();
     expect(notCsvReason("export.txt", "a;b\n1;2")).toBeNull();
+  });
+});
+
+describe("decodeCsv (Ö2)", () => {
+  const bytes = (s: string, e: BufferEncoding) => new Uint8Array(Buffer.from(s, e));
+  it("reads UTF-8", () => expect(decodeCsv(bytes("a\nİptal", "utf8"))).toEqual({ text: "a\nİptal", encoding: "utf-8" }));
+  it("falls back to Windows-1254", () => {
+    expect(decodeCsv(bytes("a\n\xDDptal;Kald\xFD;\xDE\xF0\xFC", "latin1"))).toEqual({ text: "a\nİptal;Kaldı;Şğü", encoding: "windows-1254" });
+  });
+  it("reads UTF-16 with a byte order mark", () => {
+    expect(decodeCsv(bytes("\uFEFFa\tİ", "utf16le"))).toEqual({ text: "a\tİ", encoding: "utf-16" });
+    expect(decodeCsv(new Uint8Array([0xfe, 0xff, 0, 0x61])).text).toBe("a");
+  });
+  it("keeps UTF-8 when only one byte is damaged", () => {
+    const b = bytes("İptal,Çıkış,?", "utf8"); b[b.length - 1] = 0xff;
+    expect(decodeCsv(b).text).toBe("İptal,Çıkış,\uFFFD");
+  });
+  it("does not reject a Turkish Windows-1254 file, but still rejects binary content", () => {
+    const tr = decodeCsv(bytes("\xDD\xDE\xD0;".repeat(20) + "\n1;2", "latin1")).text;
+    expect(notCsvReason("a.csv", tr)).toBeNull();
+    expect(notCsvReason("a.csv", decodeCsv(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0])).text)).toMatch(/Excel/);
+    expect(notCsvReason("a.csv", decodeCsv(new Uint8Array([0x89, 0x50, 0, 1, 2, 0xff])).text)).toMatch(/not a text CSV/);
+  });
+});
+
+describe("header rows (Y3, Y4)", () => {
+  it("finds the delimiter after a title line", () => {
+    expect(parseRecords("Commission invoice\n\nRef;In;Out\n1;2;3")).toEqual([["Commission invoice"], ["Ref", "In", "Out"], ["1", "2", "3"]]);
+  });
+  it("uses the chosen row as the header", () => {
+    expect(toTable([["x"], ["a", "b"], ["1", "2"]], 1)).toEqual({ headers: ["a", "b"], rows: [["1", "2"]], repeated: [] });
+  });
+  it("tells repeated and unnamed columns apart", () => {
+    const t = toTable([["Amount", "Amount", "Amount (2)", "", ""], ["1", "2", "3", "4", ""]]);
+    expect(t.headers).toEqual(["Amount", "Amount (3)", "Amount (2)", "Column 4", ""]);
+    expect(t.repeated).toEqual(["Amount"]);
   });
 });

@@ -4,15 +4,18 @@ Küçük otel/pansiyonlar için: çevrimiçi seyahat acentesinin komisyon fatura
 tarayıcıda karşılaştırır, rezervasyon numarasıyla eşleştirir ve fazla kesilmiş olabilecek komisyon satırlarını listeler.
 
 ## Ne yapıyor
-- İki CSV yükleme (virgül, noktalı virgül ya da sekme ayraçlı; tırnaklı alanlar, BOM, CRLF desteklenir).
+- İki CSV yükleme (virgül, noktalı virgül ya da sekme ayraçlı; tırnaklı alanlar, BOM, CRLF desteklenir). UTF-8, BOM'lu UTF-16 ve Windows-1254 dosyalar okunur.
+- Başlıktan önceki açıklama satırları atlanır; başlık satırı elle de seçilebilir. Aynı adlı sütunlar numaralanır, toplam satırları ve numarasız satırlar atlanır; sonucu etkileyebilecek her durum dosya panelinde not olarak yazılır.
+- `1.500` / `1,500` binlik okunur; dosyadaki diğer tutarlar o işaretin ondalık olduğunu gösteriyorsa ondalık sayılır.
 - PDF / Excel / ikili dosya yüklenirse tablo yerine "CSV'ye çevirin" mesajı gösterilir.
 - Her dosya için sütun eşleme; başlıklardan puanlı otomatik tahmin (ör. "Commissionable amount" → taban, "Commission" → komisyon; "Kanal"/"Channel" rezervasyon no sayılmaz). Aynı sütun iki alana seçilirse uyarı çıkar. Elle yapılan sütun seçimleri, başlık imzasına göre `localStorage`'da saklanır — aynı başlıklı dosya tekrar yüklenince otomatik dolar (elle seçilmeyen alanlar yeniden tahmin edilir).
 - Rezervasyon numarası sütunu içerikten de doğrulanır: iki dosya yüklenince, elle seçilmemişse, en çok ortak numara içeren sütunlar seçilir (PMS'in kendi numarası ile acente numarası ayrı sütunlardaysa). Fatura numaralarının yarısından azı PMS'te bulunursa uyarı ve varsa tek tıkla düzeltme önerisi çıkar.
 - PMS'teki durum değerleri dosyadan listelenir; her birinin anlamı (stayed / cancelled / no-show) elle değiştirilebilir ve `localStorage`'da hatırlanır. Türkçe "İptal", "Gelmedi", "Gelmeyen", "Giriş yapmadı" kendiliğinden tanınır.
 - Aynı rezervasyon numaralı birden çok PMS satırı (oda başına bir satır) toplanır: en az bir oda kaldıysa tutar = kalan odaların tutarı + iptal/no-show odalarında tahsil edilen ücret; hiçbiri kalmadıysa grup no-show/iptal sayılır ve ücretler toplanır.
+- Aynı rezervasyon numaralı fatura satırları da (oda başına satır, bölünmüş konaklama, alacak satırı) toplanır; sonuçta rezervasyon başına tek satır görünür.
 - Sınıflandırma: **Matched**, **Suspect**, **Not in PMS** (yalnızca faturada), **Not on invoice** (yalnızca PMS'te).
 - Şüpheli nedenleri: `cancelled`, `no-show` (PMS'te iptal/no-show ama komisyon > 0), `stay mismatch` (faturadaki gece sayısı PMS'tekinden fazla),
-  `base above PMS` (komisyon tabanı PMS tutarından yüksek), `rate mismatch` (sözleşme oranından **yüksek** oran; düşük oran şüpheli sayılmaz), `duplicate charge` (aynı rezervasyon faturada iki kez).
+  `base above PMS` (komisyon tabanı PMS tutarından yüksek), `rate mismatch` (sözleşme oranından **yüksek** oran; düşük oran şüpheli sayılmaz), `duplicate charge` (aynı satır faturada PMS'teki oda sayısından fazla ve toplam PMS tutarını aşıyor).
 - Beklenen komisyon = oran × min(fatura tutarı, PMS tutarı). Oran: girilen sözleşme oranı; boşsa satırın kendi efektif oranı (o durumda oran kontrolü yapılmaz).
   İptal/no-show için yalnızca PMS'teki "tahsil edilen ceza/ücret" sütunu (isteğe bağlı) komisyona tabidir; sütun yoksa beklenen 0.
 - Şüpheli satırları seçip tahmini fazla ödeme toplamı; seçili satırlar için 4 sütunlu itiraz CSV'si (rezervasyon no, neden, beklenen, kesilen) ya da kopyalanabilir itiraz metni (isteğe bağlı fatura no/dönem ve tesis adıyla). Fazla ödemesi olmayan şüpheli satırlar "tümünü seç"e girmez; elle seçilirse metinde ayrı, kredi istemeyen bölümde listelenir. Beklenen komisyon hesaplanamıyorsa CSV hücresi boş kalır.
@@ -38,7 +41,7 @@ Yok.
 
 ## Eksikler / sınırlar
 - PDF fatura okunmaz (kapsam dışı); fatura CSV'ye çevrilmeli.
-- Tarih biçimi: `YYYY-MM-DD`, `GG.AA.YYYY`, `GG/AA/YYYY` (gün > 12 ise `AA/GG/YYYY`). Belirsiz eğik çizgili tarihler gün/ay kabul edilir.
-- Tamamen aynı iki PMS satırı (yanlışlıkla iki kez dışa aktarılmış) da oda sayılır ve toplanır; bu yalnızca "base above PMS" kontrolünü gevşetir.
+- Tarih biçimi: `YYYY-MM-DD`, `GG.AA.YYYY`, `GG/AA/YYYY` (gün > 12 ise `AA/GG/YYYY`). Ay adlı tarihler de okunur (`1 Nov 2026`, `1 Kasım 2026`). Belirsiz eğik çizgili tarihler gün/ay kabul edilir.
+- Tamamen aynı iki PMS satırı (yanlışlıkla iki kez dışa aktarılmış) da oda sayılır ve toplanır; bu, "base above PMS" ve "duplicate charge" kontrollerini gevşetir.
 - Tek satırda birden çok oda gösteren PMS dökümünde faturadaki "oda-gece" sayısı gece sayısından büyük görünebilir (konaklama farkı).
 - Birden çok para birimi ve vergi dahil/hariç tutar ayrımı yok.

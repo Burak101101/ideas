@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { disputeRows, disputeText, reconcile, summarize, totalOverpaid, type InvoiceLine, type PmsLine } from "@/lib/reconcile";
 import { parseCsv } from "@/lib/csv";
 import { applyMapping, guessMapping } from "@/lib/mapping";
-import { toInvoiceLine, toPmsLine } from "@/lib/reconcile";
+import { toInvoiceLines, toPmsLines } from "@/lib/reconcile";
 import { SAMPLE_INVOICE, SAMPLE_PMS } from "@/lib/sample";
 
 const inv = (id: string, amount: number, commission: number, nights: number | null = 2): InvoiceLine => ({ id, amount, commission, nights });
@@ -81,10 +81,11 @@ describe("reconcile", () => {
     expect(rows[0]).toMatchObject({ category: "notOnInvoice" });
     expect(rows[0].pms).toMatchObject({ amount: 5000, rooms: 2 });
   });
-  it("flags a reservation charged twice", () => {
+  it("flags a reservation charged twice, as one line", () => {
     const rows = reconcile([inv("A1", 100, 15), inv("A1", 100, 15)], [pms("A1", 100)], 15);
-    expect(rows.map((r) => r.category)).toEqual(["matched", "suspect"]);
-    expect(rows[1]).toMatchObject({ reasons: ["duplicate"], expected: 0, overpaid: 15 });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ category: "suspect", reasons: ["duplicate"], charged: 30, expected: 15, overpaid: 15 });
+    expect(rows[0].invoice).toMatchObject({ lines: 2, amount: 200 });
   });
 });
 
@@ -92,8 +93,8 @@ describe("sample data", () => {
   const load = () => {
     const i = parseCsv(SAMPLE_INVOICE), p = parseCsv(SAMPLE_PMS);
     return reconcile(
-      applyMapping(i.headers, i.rows, guessMapping("invoice", i.headers)).map(toInvoiceLine),
-      applyMapping(p.headers, p.rows, guessMapping("pms", p.headers)).map((r) => toPmsLine(r)),
+      toInvoiceLines(applyMapping(i.headers, i.rows, guessMapping("invoice", i.headers))),
+      toPmsLines(applyMapping(p.headers, p.rows, guessMapping("pms", p.headers))),
       15,
     );
   };
@@ -149,5 +150,74 @@ describe("dispute output", () => {
     expect(rows[0].expected).toBeNull();
     expect(disputeRows(rows)[1]).toEqual(["A1", "no-show", "", "15.00"]);
     expect(disputeText(rows)).not.toContain("expected 0.00");
+  });
+});
+
+describe("several invoice lines for one reservation", () => {
+  const one = (i: InvoiceLine[], p: PmsLine[], rate: number | null = 15) => {
+    const rows = reconcile(i, p, rate);
+    expect(rows).toHaveLength(1);
+    return rows[0];
+  };
+  it("adds up one line per room on both sides", () => {
+    const r = one([inv("T1", 1000, 150), inv("T1", 1000, 150)], [pms("T1", 1000), pms("T1", 1000)]);
+    expect(r).toMatchObject({ category: "matched", reasons: [], charged: 300, expected: 300, overpaid: 0 });
+  });
+  it("matches one line per room against a single PMS row with the total", () => {
+    const r = one([inv("T1", 1000, 150), inv("T1", 1000, 150)], [pms("T1", 2000)]);
+    expect(r).toMatchObject({ category: "matched", overpaid: 0 });
+  });
+  it("matches a stay split over two invoice lines", () => {
+    expect(one([inv("T1", 200, 30, 2), inv("T1", 100, 15, 1)], [pms("T1", 300, "active", 3)]).category).toBe("matched");
+  });
+  it("still sees a shortened stay in a two-room booking", () => {
+    const r = one([inv("T1", 300, 45, 3), inv("T1", 300, 45, 3)], [pms("T1", 300, "active", 3), pms("T1", 200, "active", 2)]);
+    expect(r).toMatchObject({ reasons: ["stay", "base"], expected: 75, overpaid: 15 });
+  });
+  it("does not call it a duplicate when the PMS total is higher than one line", () => {
+    expect(one([inv("T1", 1000, 150), inv("T1", 1000, 150)], [pms("T1", 1500)])).toMatchObject({ reasons: ["base"], expected: 225, overpaid: 75 });
+  });
+  it("does not call it a duplicate when the second room was cancelled", () => {
+    expect(one([inv("T1", 1000, 150), inv("T1", 1000, 150)], [pms("T1", 1000), pms("T1", 1000, "cancelled")]))
+      .toMatchObject({ reasons: ["base"], expected: 150, overpaid: 150 });
+  });
+  it("finds a third identical line for a two-room booking", () => {
+    const l = inv("T1", 1000, 150);
+    expect(one([l, l, l], [pms("T1", 1000), pms("T1", 1000)], null)).toMatchObject({ reasons: ["duplicate"], expected: 300, overpaid: 150 });
+  });
+  it("finds a duplicate when amounts are missing", () => {
+    const l = { ...inv("T1", 0, 150), amount: null };
+    expect(one([l, l], [pms("T1", 1000)], null)).toMatchObject({ reasons: ["duplicate"], expected: 150, overpaid: 150 });
+  });
+  it("nets a credit line against the charge", () => {
+    expect(one([inv("C1", 200, 30), inv("C1", -200, -30)], [pms("C1", 200, "cancelled")])).toMatchObject({ category: "matched", charged: 0, overpaid: 0 });
+    expect(one([inv("C1", 200, 30), inv("C1", 200, -30)], [pms("C1", 200, "cancelled")]).category).toBe("matched");
+    expect(one([inv("C1", 200, 30), inv("C1", -100, -15)], [pms("C1", 200, "cancelled")])).toMatchObject({ reasons: ["cancelled"], overpaid: 15 });
+  });
+  it("accepts a stay that the invoice has already corrected with a credit", () => {
+    expect(one([inv("C1", 300, 45, 3), inv("C1", -100, -15, 1)], [pms("C1", 200)])).toMatchObject({ category: "matched", overpaid: 0 });
+    expect(one([inv("C1", 300, 45, 3), inv("C1", 0, -15, null)], [pms("C1", 200)])).toMatchObject({ category: "matched", overpaid: 0 });
+  });
+  it("lists several lines missing from the PMS once", () => {
+    expect(one([inv("X", 100, 15), inv("X", 100, 15)], [])).toMatchObject({ category: "notInPms", charged: 30, overpaid: 0 });
+  });
+  it("says in the dispute text how many invoice lines were added up", () => {
+    const r = one([inv("A1", 100, 15), inv("A1", 100, 15)], [pms("A1", 100)]);
+    expect(disputeText([r])).toContain("Reservation A1: duplicate charge. Charged 30.00 (2 invoice lines), expected 15.00 (difference 15.00).");
+  });
+});
+
+describe("reading records", () => {
+  const rec = (id: string, amount: string, commission: string) => ({ id, amount, commission });
+  it("reads 1.500 as 1500 without other evidence, and as 1.5 in a file with decimal points", () => {
+    expect(toInvoiceLines([rec("T1", "1.500", "225")])[0]).toMatchObject({ amount: 1500, commission: 225 });
+    expect(toInvoiceLines([rec("T1", "147.50", "22.125")])[0]).toMatchObject({ amount: 147.5, commission: 22.125 });
+  });
+  it("skips total rows and rows without a number", () => {
+    expect(toInvoiceLines([rec("T1", "1", "1"), rec("Total", "1", "1"), rec("GENEL TOPLAM", "1", "1"), rec("", "1", "1")]).map((l) => l.id)).toEqual(["T1"]);
+    expect(toInvoiceLines([rec("TOTAL-77", "1", "1")])).toHaveLength(1);
+  });
+  it("never reads nights as thousands and falls back to the dates", () => {
+    expect(toPmsLines([{ id: "1", nights: "2.000" }, { id: "2", nights: "?", checkIn: "1 Nov 2026", checkOut: "4 Nov 2026" }]).map((l) => l.nights)).toEqual([2, 3]);
   });
 });

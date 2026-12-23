@@ -2,11 +2,11 @@
 import { useEffect, useMemo, useState } from "react";
 import FilePanel, { type Loaded } from "./file-panel";
 import { downloadText } from "./download";
-import { notCsvReason, parseCsv, toCsv } from "@/lib/csv";
-import { applyMapping, bestIdColumns, guessMapping, idOverlap, loadMapping, missingRequired, saveMapping, type Role } from "@/lib/mapping";
+import { decodeCsv, notCsvReason, parseRecords, toCsv, toTable, type Encoding } from "@/lib/csv";
+import { applyMapping, bestIdColumns, findHeaderRow, guessMapping, idOverlap, loadMapping, missingRequired, saveMapping, type Role } from "@/lib/mapping";
 import { distinctStatuses, parseAmount, type Status, type StatusOverrides } from "@/lib/parse";
 import {
-  CATEGORY_LABEL, disputeRows, disputeText, reasonText, reconcile, summarize, toInvoiceLine, toPmsLine, totalOverpaid,
+  CATEGORY_LABEL, disputeRows, disputeText, readingNotes, reasonText, reconcile, summarize, toInvoiceLines, toPmsLines, totalOverpaid,
   type Category, type ResultRow,
 } from "@/lib/reconcile";
 import { SAMPLE_INVOICE, SAMPLE_PMS } from "@/lib/sample";
@@ -18,14 +18,25 @@ const PROP_KEY = "ota-recon:property";
 const CATS: Category[] = ["suspect", "notInPms", "notOnInvoice", "matched"];
 const money = (n: number | null | undefined) => (n == null ? "—" : n.toFixed(2));
 
-function load(role: Role, name: string, text: string): Loaded | string {
+type Source = Pick<Loaded, "name" | "encoding" | "records">;
+
+function withHeader(role: Role, src: Source, headerRow: number): Loaded {
+  const table = toTable(src.records, headerRow);
+  const chosen = loadMapping(role, table.headers) ?? {};
+  return { ...src, headerRow, table, chosen, mapping: { ...guessMapping(role, table.headers), ...chosen } };
+}
+
+function load(role: Role, name: string, text: string, encoding: Encoding): Loaded | string {
   const notCsv = notCsvReason(name, text);
   if (notCsv) return notCsv;
-  const table = parseCsv(text);
-  if (!table.headers.length || !table.rows.length) return "This file has no rows. Save the report as CSV with a header row and try again.";
-  const chosen = loadMapping(role, table.headers) ?? {};
-  return { name, table, chosen, mapping: { ...guessMapping(role, table.headers), ...chosen } };
+  const records = parseRecords(text);
+  const headerRow = findHeaderRow(role, records, (h) => Object.values(loadMapping(role, h) ?? {}).some(Boolean));
+  if (records.length < headerRow + 2) return "This file has no rows. Save the report as CSV with a header row and try again.";
+  return withHeader(role, { name, encoding, records }, headerRow);
 }
+
+const recordsOf = (l: Loaded) => applyMapping(l.table.headers, l.table.rows, l.mapping);
+const notesOf = (l: Loaded | null) => (l ? readingNotes(recordsOf(l)) : null);
 
 type Files = Record<Role, Loaded | null>;
 
@@ -72,8 +83,8 @@ export default function Reconciler() {
   }
   const persist = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
 
-  function setLoaded(role: Role, name: string, text: string) {
-    const r = load(role, name, text);
+  function setLoaded(role: Role, name: string, text: string, encoding: Encoding = "utf-8") {
+    const r = load(role, name, text, encoding);
     if (typeof r === "string") {
       setErrors((e) => ({ ...e, [role]: r }));
       setFiles((f) => ({ ...f, [role]: null }));
@@ -86,8 +97,19 @@ export default function Reconciler() {
   }
 
   async function onFile(role: Role, f: File) {
-    try { setLoaded(role, f.name, await f.text()); }
+    try {
+      const { text, encoding } = decodeCsv(new Uint8Array(await f.arrayBuffer()));
+      setLoaded(role, f.name, text, encoding);
+    }
     catch { setErrors((e) => ({ ...e, [role]: "The file could not be read." })); }
+  }
+
+  function onHeaderRow(role: Role, headerRow: number) {
+    setFiles((f) => {
+      const cur = f[role];
+      return cur ? alignIds({ ...f, [role]: withHeader(role, cur, headerRow) }) : f;
+    });
+    setSelected(new Set());
   }
 
   function onMap(role: Role, key: string, header: string) {
@@ -106,18 +128,13 @@ export default function Reconciler() {
     if (!rate) { setRate("15"); persist(RATE_KEY, "15"); }
   }
 
-  const contractRate = parseAmount(rate);
+  const contractRate = parseAmount(rate, "any");
   const rateError = rate.trim() !== "" && (contractRate == null || contractRate <= 0 || contractRate >= 100);
   const ready = files.invoice && files.pms && !missingRequired("invoice", files.invoice.mapping).length && !missingRequired("pms", files.pms.mapping).length;
 
   const rows: ResultRow[] = useMemo(() => {
     if (!ready || !files.invoice || !files.pms) return [];
-    const i = files.invoice, p = files.pms;
-    return reconcile(
-      applyMapping(i.table.headers, i.table.rows, i.mapping).map(toInvoiceLine),
-      applyMapping(p.table.headers, p.table.rows, p.mapping).map((r) => toPmsLine(r, overrides)),
-      rateError ? null : contractRate,
-    );
+    return reconcile(toInvoiceLines(recordsOf(files.invoice)), toPmsLines(recordsOf(files.pms), overrides), rateError ? null : contractRate);
   }, [ready, files, contractRate, rateError, overrides]);
 
   // Few or no matches usually means the wrong reservation number column (or files for different periods).
@@ -134,6 +151,8 @@ export default function Reconciler() {
     if (!p || col < 0) return [];
     return distinctStatuses(p.table.rows.map((r) => r[col] ?? ""), overrides);
   }, [files.pms, overrides]);
+  const invoiceNotes = useMemo(() => notesOf(files.invoice), [files.invoice]);
+  const pmsNotes = useMemo(() => notesOf(files.pms), [files.pms]);
   const meta = { invoiceRef, property };
 
   const summary = summarize(rows);
@@ -176,6 +195,7 @@ export default function Reconciler() {
       <div className="grid gap-4 md:grid-cols-2">
         {(["invoice", "pms"] as Role[]).map((role) => (
           <FilePanel key={role} role={role} loaded={files[role]} error={errors[role]}
+            notes={role === "invoice" ? invoiceNotes : pmsNotes} onHeaderRow={(n) => onHeaderRow(role, n)}
             onFile={(f) => onFile(role, f)} onMap={(k, h) => onMap(role, k, h)}
             statuses={role === "pms" ? pmsStatuses : undefined} onStatus={onStatus} />
         ))}
@@ -269,7 +289,10 @@ export default function Reconciler() {
                         <input type="checkbox" aria-label={`Select ${r.id}`} checked={selected.has(r.key)} onChange={() => toggle(r.key)} />
                       )}
                     </td>
-                    <td className="p-2 font-mono">{r.id}</td>
+                    <td className="p-2 font-mono">
+                      {r.id}
+                      {r.invoice?.lines ? <span className="block font-sans text-xs text-ink/60">{r.invoice.lines} invoice rows</span> : null}
+                    </td>
                     <td className="p-2" data-col="result">
                       <span className={badge(r.category)}>{CATEGORY_LABEL[r.category]}{r.reasons.length ? ` — ${reasonText(r)}` : ""}</span>
                     </td>

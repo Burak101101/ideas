@@ -1,4 +1,4 @@
-import { nightsBetween, normId, normalizeStatus, parseAmount, type Status, type StatusOverrides } from "./parse";
+import { decimalMark, isTotalLabel, nightsBetween, normId, normalizeStatus, parseAmount, type DecimalMark, type Status, type StatusOverrides } from "./parse";
 
 export type Category = "matched" | "suspect" | "notInPms" | "notOnInvoice";
 export type Reason = "duplicate" | "cancelled" | "noshow" | "stay" | "base" | "rate";
@@ -19,8 +19,9 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   notOnInvoice: "Not on invoice",
 };
 
-export type InvoiceLine = { id: string; nights: number | null; amount: number | null; commission: number | null };
-export type PmsLine = { id: string; nights: number | null; amount: number | null; status: Status; fee: number | null; rooms?: number };
+/** `lines`: how many invoice rows were added up. */
+export type InvoiceLine = { id: string; nights: number | null; amount: number | null; commission: number | null; lines?: number };
+export type PmsLine = { id: string; nights: number | null; amount: number | null; status: Status; fee: number | null; rooms?: number; stayedRooms?: number };
 
 export type ResultRow = {
   key: string;
@@ -36,14 +37,36 @@ export type ResultRow = {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-export function toInvoiceLine(r: Record<string, string>): InvoiceLine {
-  const nights = r.nights ? parseAmount(r.nights) : nightsBetween(r.checkIn, r.checkOut);
-  return { id: r.id?.trim() ?? "", nights, amount: parseAmount(r.amount), commission: parseAmount(r.commission) };
+type Rec = Record<string, string>;
+
+/** Nights are small, so "2.000" is 2 and never two thousand. */
+const nightsOf = (r: Rec) => parseAmount(r.nights, "any") ?? nightsBetween(r.checkIn, r.checkOut);
+const moneyMark = (rs: Rec[]) => decimalMark(rs.flatMap((r) => [r.amount, r.commission, r.fee]));
+const hasId = (r: Rec) => !!normId(r.id ?? "") && !isTotalLabel(r.id);
+
+function toInvoiceLine(r: Rec, mark: DecimalMark | null): InvoiceLine {
+  return { id: r.id.trim(), nights: nightsOf(r), amount: parseAmount(r.amount, mark), commission: parseAmount(r.commission, mark) };
 }
 
-export function toPmsLine(r: Record<string, string>, overrides: StatusOverrides = {}): PmsLine {
-  const nights = r.nights ? parseAmount(r.nights) : nightsBetween(r.checkIn, r.checkOut);
-  return { id: r.id?.trim() ?? "", nights, amount: parseAmount(r.amount), status: normalizeStatus(r.status, overrides), fee: parseAmount(r.fee) };
+function toPmsLine(r: Rec, mark: DecimalMark | null, overrides: StatusOverrides): PmsLine {
+  return { id: r.id.trim(), nights: nightsOf(r), amount: parseAmount(r.amount, mark), status: normalizeStatus(r.status, overrides), fee: parseAmount(r.fee, mark) };
+}
+
+/** Reads all rows of a file. The decimal mark is taken from the whole file; total rows and rows without a number are skipped. */
+export function toInvoiceLines(rs: Rec[]): InvoiceLine[] {
+  const { mark } = moneyMark(rs);
+  return rs.filter(hasId).map((r) => toInvoiceLine(r, mark));
+}
+
+export function toPmsLines(rs: Rec[], overrides: StatusOverrides = {}): PmsLine[] {
+  const { mark } = moneyMark(rs);
+  return rs.filter(hasId).map((r) => toPmsLine(r, mark, overrides));
+}
+
+/** What the user should know about how a file was read. */
+export function readingNotes(rs: Rec[]): { skipped: number; noNights: number; ambiguous: string | null } {
+  const used = rs.filter(hasId);
+  return { skipped: rs.length - used.length, noNights: used.filter((r) => nightsOf(r) == null).length, ambiguous: moneyMark(rs).ambiguous };
 }
 
 const sum = (xs: (number | null)[]): number | null => {
@@ -63,11 +86,52 @@ export function mergePms(lines: PmsLine[]): PmsLine {
   const fee = sum(gone.map((l) => l.fee));
   if (stayed.length) {
     const amount = sum(stayed.map((l) => l.amount));
-    return { id: lines[0].id, status: "active", rooms: lines.length, nights: sum(stayed.map((l) => l.nights)), fee,
+    return { id: lines[0].id, status: "active", rooms: lines.length, stayedRooms: stayed.length, nights: sum(stayed.map((l) => l.nights)), fee,
       amount: amount == null ? null : amount + (fee ?? 0) };
   }
   return { id: lines[0].id, status: gone.some((l) => l.status === "noshow") ? "noshow" : "cancelled", rooms: lines.length,
     nights: sum(lines.map((l) => l.nights)), amount: sum(lines.map((l) => l.amount)), fee };
+}
+
+type InvoiceGroup = { line: InvoiceLine; duplicateAmount: number; duplicateCommission: number; credited: boolean };
+
+/**
+ * Adds up invoice rows that share a reservation number: one row per room, a stay split in two, or a later credit.
+ * Identical charges are duplicates only when there are more of them than PMS rows and the total is still not below
+ * the PMS amount without them.
+ */
+export function mergeInvoice(all: InvoiceLine[], p: PmsLine | undefined): InvoiceGroup {
+  // Some statements print a credit as a positive amount with a negative commission.
+  const lines = all.map((l) => ((l.commission ?? 0) < 0 && (l.amount ?? 0) > 0 ? { ...l, amount: -l.amount! } : l));
+  const isCredit = (l: InvoiceLine) => (l.commission ?? 0) < 0 || (l.amount ?? 0) < 0;
+  const credited = lines.length > 1 && lines.some(isCredit);
+  const none = { duplicateAmount: 0, duplicateCommission: 0, credited };
+  if (all.length === 1) return { line: all[0], ...none };
+  const charges = lines.filter((l) => !isCredit(l));
+  const total = sum(lines.map((l) => l.amount));
+
+  // With more invoice rows than rooms in the PMS, each row may already show the nights of the whole stay.
+  const nights = charges.map((l) => l.nights).filter((n): n is number => n != null);
+  const added = sum(nights);
+  const perRow = p?.nights != null && added != null && added > p.nights && charges.length > (p.stayedRooms ?? p.rooms ?? 1);
+  const group: InvoiceGroup = {
+    line: { id: all[0].id, lines: all.length, nights: perRow ? Math.max(...nights) : added, amount: total, commission: sum(lines.map((l) => l.commission)) },
+    ...none,
+  };
+  if (!p) return group;
+
+  const seen = new Set<string>();
+  let left = charges.length;
+  for (const l of charges) {
+    const k = `${l.amount}|${l.commission}|${l.nights}`;
+    if (!seen.has(k)) { seen.add(k); continue; }
+    if (left <= (p.rooms ?? 1) || !((l.commission ?? 0) > 0)) continue;
+    if (total != null && l.amount != null && p.amount != null && total - group.duplicateAmount - l.amount < p.amount - 0.01) continue;
+    group.duplicateAmount += l.amount ?? 0;
+    group.duplicateCommission += l.commission ?? 0;
+    left--;
+  }
+  return group;
 }
 
 /**
@@ -84,28 +148,25 @@ export function reconcile(invoice: InvoiceLine[], pms: PmsLine[], contractRate: 
   });
   const pmsById = new Map<string, PmsLine>();
   for (const [k, g] of groups) pmsById.set(k, mergePms(g.lines));
-  const seen = new Set<string>();
-  const onInvoice = new Set<string>();
+  const invoiced = new Map<string, { first: number; lines: InvoiceLine[] }>();
+  invoice.forEach((l, i) => {
+    if (!l.id) return;
+    const g = invoiced.get(normId(l.id));
+    if (g) g.lines.push(l); else invoiced.set(normId(l.id), { first: i, lines: [l] });
+  });
   const out: ResultRow[] = [];
   const rate = contractRate != null && contractRate > 0 ? contractRate / 100 : null;
 
-  invoice.forEach((inv, i) => {
-    if (!inv.id) return;
-    const k = normId(inv.id);
-    onInvoice.add(k);
-    const charged = inv.commission;
+  for (const [k, g] of invoiced) {
     const p = pmsById.get(k);
-    const base = { key: `inv-${i}`, id: inv.id, invoice: inv, charged };
-    if (seen.has(k)) {
-      out.push(finish({ ...base, pms: p, category: "suspect", reasons: ["duplicate"], expected: 0 }));
-      return;
-    }
-    seen.add(k);
+    const { line: inv, duplicateAmount, duplicateCommission, credited } = mergeInvoice(g.lines, p);
+    const charged = inv.commission;
+    const base = { key: `inv-${g.first}`, id: inv.id, invoice: inv, charged };
     if (!p) {
       out.push(finish({ ...base, category: "notInPms", reasons: [], expected: null }));
-      return;
+      continue;
     }
-    const effRate = rate ?? (inv.amount && inv.commission != null && inv.amount > 0 ? inv.commission / inv.amount : null);
+    const effRate = rate ?? (inv.amount && charged != null && inv.amount > 0 ? charged / inv.amount : null);
     const reasons: Reason[] = [];
     let expected: number | null;
     if (p.status !== "active" && (charged ?? 0) > 0) {
@@ -115,18 +176,22 @@ export function reconcile(invoice: InvoiceLine[], pms: PmsLine[], contractRate: 
     } else if (p.status !== "active") {
       expected = 0; // cancelled / no-show with no commission charged
     } else {
+      const amount = inv.amount == null ? null : inv.amount - duplicateAmount;
+      if (duplicateCommission > 0) reasons.push("duplicate");
       if (inv.nights != null && p.nights != null && inv.nights > p.nights) reasons.push("stay");
-      if (inv.amount != null && p.amount != null && inv.amount > p.amount + 0.01) reasons.push("base");
+      if (amount != null && p.amount != null && amount > p.amount + 0.01) reasons.push("base");
       // Only a rate above the contract is a problem for the property (Y4).
       if (rate != null && inv.amount && inv.amount > 0 && charged != null && charged / inv.amount - rate > 0.0005) reasons.push("rate");
-      const fairBase = inv.amount != null && p.amount != null ? Math.min(inv.amount, p.amount) : (p.amount ?? inv.amount);
-      expected = effRate != null && fairBase != null ? fairBase * effRate : charged;
+      const fairBase = amount != null && p.amount != null ? Math.min(amount, p.amount) : (p.amount ?? amount);
+      expected = effRate != null && fairBase != null ? fairBase * effRate : charged == null ? null : charged - duplicateCommission;
+      // The agency has already credited the difference: nothing left to dispute.
+      if (credited && expected != null && (charged ?? 0) - expected < 0.01) reasons.length = 0;
     }
     out.push(finish({ ...base, pms: p, category: reasons.length ? "suspect" : "matched", reasons, expected }));
-  });
+  }
 
   for (const [k, g] of groups) {
-    if (onInvoice.has(k)) continue;
+    if (invoiced.has(k)) continue;
     const p = pmsById.get(k)!;
     out.push(finish({ key: `pms-${g.first}`, id: p.id, pms: p, category: "notOnInvoice", reasons: [], expected: null, charged: null }));
   }
@@ -169,7 +234,7 @@ export function disputeText(rows: ResultRow[], currency = "", meta: DisputeMeta 
   // Only lines with an overpaid amount ask for a credit; the rest are listed separately (Y1).
   const claims = rows.filter((r) => r.overpaid > 0);
   const info = rows.filter((r) => r.overpaid <= 0);
-  const line = (r: ResultRow) => `- Reservation ${r.id}: ${reasonText(r)}. Charged ${c}${(r.charged ?? 0).toFixed(2)}`;
+  const line = (r: ResultRow) => `- Reservation ${r.id}: ${reasonText(r)}. Charged ${c}${(r.charged ?? 0).toFixed(2)}${r.invoice?.lines ? ` (${r.invoice.lines} invoice lines)` : ""}`;
   const claimLines = claims.map((r) => `${line(r)}, expected ${c}${(r.expected ?? 0).toFixed(2)} (difference ${c}${r.overpaid.toFixed(2)}).`);
   const infoLines = info.map((r) => `${line(r)}.`);
   return [
