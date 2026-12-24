@@ -1,7 +1,7 @@
 # CertRounds: talep testi
 
 **Soru:** MSP'ler elle yenilenen sertifikaların takibi için para öder mi?
-**Durum (2026-12-24):** Hazırlık bitti. Hiçbir mesaj gönderilmedi, sayfa yayında değil.
+**Durum (2026-12-24):** Sayfa yayında. Hiçbir mesaj gönderilmedi. Formdan deneme başvurusu bekleniyor.
 
 ## Dosyalar
 - `site/index.html`: tanıtım sayfası, denenebilir örnek, iş yükü hesabı, başvuru formu
@@ -39,7 +39,7 @@ Gönderilen, yanıt, görüşme, başvuru (`source` alanına göre), yazılı on
 - [x] Fiyat: ayda 20 $ (2026-12-24). Ön ödeme ve iade sözü yok.
 - [x] `CONFIG`: iletişim e-postası ve işletmeci adı (Burak) girildi
 - [x] Gizlilik metni sayfada (taslak; 12 ay içinde silme sözü veriyor)
-- [ ] Netlify hesabı aç, `site/` klasörünü yükle, panelde form algılamayı aç
+- [x] Yayında: https://certrounds.netlify.app (2026-12-24; dışarıdan açılıyor, form Netlify tarafından tanınmış)
 - [ ] Yayındaki sayfadan gerçek bir deneme başvurusu gönder ve panele düştüğünü gör
 - [ ] Toplu e-posta kurallarını hedef ülke için kontrol et. Listede e-posta ilk olarak yalnızca ABD ve Birleşik Krallık'ta öneriliyor, diğerlerinde iletişim formu. Bu bir tedbir, hukuki görüş değil.
 
