@@ -35,7 +35,7 @@ Gönderilen, yanıt, görüşme, başvuru (`source` alanına göre), yazılı on
 
 ## Yayından önce
 - [x] Ad: CertRounds. 2026-12-24'te `certrounds.com` ve `.app` RDAP'ta kayıtlı görünmüyordu, `certrounds.netlify.app` boştu, web aramasında aynı adlı ürün çıkmadı. Marka taraması yapılmadı.
-- [ ] İletişim e-postası: sayfada `centround@gmail.com` yazıyor (kullanıcının verdiği; "certrounds" yazım hatası olabilir, yayından önce teyit et). Alan adı alınınca `hello@` adresine geçilir.
+- [x] İletişim e-postası: `certrounds@gmail.com` (kullanıcı teyit etti). Alan adı alınınca `hello@` adresine geçilir.
 - [x] Fiyat: ayda 20 $ (2026-12-24). Ön ödeme ve iade sözü yok.
 - [x] `CONFIG`: iletişim e-postası ve işletmeci adı (Burak) girildi
 - [x] Gizlilik metni sayfada (taslak; 12 ay içinde silme sözü veriyor)
