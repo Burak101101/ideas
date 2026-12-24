@@ -32,7 +32,7 @@ button:hover,.btn:hover{border-color:var(--ink)}button:disabled{opacity:.55;curs
 .c0{background:#17235a}.c1{background:var(--b);color:#fff}.c2{background:var(--t);color:#0b1433}.c3{background:var(--y);color:#0b1433}.c4{background:var(--r);color:#fff}
 .jobs{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;margin-top:26px;align-items:start}
 .job{border-top:1px solid var(--line);padding:16px 0}.job .top{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}.job .st{margin-left:auto;font-weight:600;font-size:15px}
-.ok{color:var(--t)}.bad{color:#ff8d78}.wait{color:var(--dim)}
+#next{font-weight:600;font-size:18px;color:var(--y)}.ok{color:var(--t)}.bad{color:#ff8d78}.wait{color:var(--dim)}
 .job .act{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}details{margin-top:6px}summary{cursor:pointer;padding:8px 0;color:var(--dim)}
 .rep{background:#f3f5ff;color:#0b1433;border-radius:6px;padding:22px}.rep li{border-top:1px solid #c5cdea;padding:9px 0}.rep ul{list-style:none;margin:12px 0;padding:0}.rep button{color:#0b1433;border-color:#0b1433}
 .calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:36px;margin-top:24px}
@@ -52,7 +52,7 @@ footer{padding:26px max(5vw,16px);color:var(--dim);font-size:14px}
 <header class="band hero"><div class="in">
 <h1>Bill every certificate you swap by hand</h1>
 <p>Firewalls, NAS boxes, printers and old servers often can’t renew their own TLS certificates. CertRounds gives your team one job per device, checks that the new certificate is live, and turns finished work into a report for each client.</p>
-<div class="row"><a class="btn go" href="#demo">Try the sample jobs</a><a class="btn" href="#join">Request early access</a></div>
+<div class="row"><a class="btn go" href="#demo">Check a sample device</a><a class="btn" href="#join">Request early access</a></div>
 </div></header>
 
 <section class="map" aria-labelledby="mt"><div class="in">
@@ -63,8 +63,10 @@ footer{padding:26px max(5vw,16px);color:var(--dim);font-size:14px}
 </div></section>
 
 <section class="band up" id="demo"><div class="in">
-<h2>Try one renewal with four devices</h2>
-<p class="dim">Mark each device installed, then check it. One of them is hiding a problem. Sample data; the checks on this page are simulated.</p>
+<h2>Your technician says the firewall is done. Is it?</h2>
+<p>You’re renewing certificates on four devices for two clients. The new certificate was installed on the firewall this morning. Check it before you close the job.</p>
+<p id="next" role="status"></p>
+<p class="sm dim">Sample data. The checks on this page are simulated.</p>
 <div class="jobs"><div id="jobs"></div>
 <div class="rep" aria-live="polite"><h3>Client work report</h3><p class="sm" id="repsum"></p><ul id="rep"></ul><button id="csv" type="button">Download CSV</button> <button id="reset" type="button">Start again</button></div></div>
 </div></section>
@@ -124,19 +126,21 @@ $('mapnote').textContent=`${y1} swaps in the first 12 months, ${y2} in the next 
 cells.setAttribute('aria-label',`Heat map. ${$('mapnote').textContent}`);
 
 /* sample jobs */
-const base=[['Harbor Dental','Front office firewall','vpn.harbor-dental.example:443','Import the certificate with its chain, select it for SSL VPN, apply.'],['Harbor Dental','X-ray archive NAS','nas.harbor-dental.example:5001','Import the certificate, then set it as the default for every service.'],['Mill Lane Legal','Mail server','mail.mill-lane.example:443','Import the PFX, then assign it to the web and SMTP services.'],['Mill Lane Legal','Reception printer','print.mill-lane.example:443','Upload under network security, then restart the print service.']];
-let J;const LAB={todo:['To do','wait'],inst:['Installed, not checked','wait'],old:['Still serving the old certificate','bad'],ok:['New certificate is live','ok']};
-function draw(focus){const box=$('jobs');box.replaceChildren();
+const base=[['Harbor Dental','Front office firewall','vpn.harbor-dental.example:443','Import the certificate with its chain, select it for SSL VPN, apply.','firewall'],['Harbor Dental','X-ray archive NAS','nas.harbor-dental.example:5001','Import the certificate, then set it as the default for every service.','NAS'],['Mill Lane Legal','Mail server','mail.mill-lane.example:443','Import the PFX, then assign it to the web and SMTP services.','mail server'],['Mill Lane Legal','Reception printer','print.mill-lane.example:443','Upload under network security, then restart the print service.','printer']];
+let J;const LAB={todo:['To do','wait'],inst:['Marked installed, not checked','wait'],old:['Still serving the old certificate','bad'],ok:['New certificate is live','ok']};
+const order=[0,1,3];
+function draw(focus){const box=$('jobs');box.replaceChildren();const nx=order.find(i=>J[i].s!='ok'),n0=J[nx];
+ $('next').textContent=!n0?'All four devices are checked. Download the report to bill the work.':n0.s=='old'?'Found a problem: the firewall still serves the old certificate. Assign the new one and check again.':n0.s=='inst'?`Next: check the ${n0.short}.`:`Next: mark the ${n0.short} installed.`;
  J.forEach((j,i)=>{const d=el('div','job'),t=el('div','top');t.append(el('h3','',j.name),el('span','dim',j.client),el('span','st '+LAB[j.s][1],LAB[j.s][0]));d.append(t,el('div','sm dim',j.host));
-  if(j.s=='old')d.append(el('p','','It was imported but never assigned to the VPN. Without a check, this job would have been closed.'));
+  if(j.s=='old')d.append(el('p','','The new certificate was imported but never assigned to the VPN. Without this check, the job would be closed and the VPN would stop working when the old certificate expires.'));
   const x=el('details');x.append(el('summary','','Install steps'),el('div','',j.steps));d.append(x);
-  if(j.s!='ok'){const a=el('div','act'),b=el('button',j.s=='todo'?'':'go',j.s=='todo'?'Mark installed':j.s=='old'?'Assign it and check again':'Check device');b.type='button';b.id='j'+i;
+  if(j.s!='ok'){const a=el('div','act'),b=el('button',i==nx?'go':'',j.s=='todo'?'Mark installed':j.s=='old'?'Assign it and check again':'Check device');b.type='button';b.id='j'+i;
    b.onclick=()=>{if(j.s=='todo')j.s='inst';else if(j.s=='inst')j.s=i==0?'old':'ok';else j.s='ok';draw(i)};a.append(b);d.append(a)}
   box.append(d)});
  const done=J.filter(j=>j.s=='ok'),u=$('rep');u.replaceChildren(...done.map(j=>{const l=el('li');l.append(el('b','',j.client),el('div','',`${j.name}, installed and checked`));return l}));
- $('repsum').textContent=done.length?`${done.length} of 4 devices ready to bill, ${new Date(T0).toLocaleDateString('en',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}`:'Finished devices appear here.';$('csv').disabled=!done.length;
+ $('repsum').textContent=done.length?`${done.length} of 4 devices ready to bill, ${new Date(T0).toLocaleDateString('en',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}`:'Checked devices appear here.';$('csv').disabled=!done.length;
  if(focus!=null){const n=$('j'+focus)||$('j'+J.findIndex(j=>j.s!='ok'))||$('csv');n.focus({preventScroll:true})}}
-const reset=()=>{J=base.map(([client,name,host,steps])=>({client,name,host,steps,s:'todo'}));J[2].s='ok';draw()};reset();
+const reset=()=>{J=base.map(([client,name,host,steps,short])=>({client,name,host,steps,short,s:'todo'}));J[0].s='inst';J[2].s='ok';draw()};reset();
 $('reset').onclick=reset;
 $('csv').onclick=()=>{const q=s=>`"${s.replace(/"/g,'""')}"`,r=[['Date','Client','Device','Endpoint','Check'],...J.filter(j=>j.s=='ok').map(j=>[iso(new Date(T0)),j.client,j.name,j.host,'New certificate is live (sample)'])];const a=el('a');a.href=URL.createObjectURL(new Blob([r.map(x=>x.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='sample-certificate-report.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e3)};
 
