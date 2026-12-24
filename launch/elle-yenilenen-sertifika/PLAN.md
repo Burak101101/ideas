@@ -6,6 +6,7 @@
 ## Dosyalar
 - `site/index.html`: tanıtım sayfası, denenebilir örnek, iş yükü hesabı, başvuru formu
 - `prospects.csv`: 35 aday firma, kaynak ve iletişim sayfasıyla (A = konu hakkında yazmış, B = güvenlik duvarı yönetiyor ya da genel BT yapıyor, C = uygunluğu zayıf)
+- `OUTREACH-A.md`: A listesindeki 7 firma için hazır, kişiye özel mesajlar
 - `MESSAGES.md`: e-posta, topluluk ve görüşme metinleri
 
 ## Takvim
