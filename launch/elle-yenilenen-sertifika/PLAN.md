@@ -1,4 +1,4 @@
-# Hand Renewals: talep testi
+# CertRounds: talep testi
 
 **Soru:** MSP'ler elle yenilenen sertifikaların takibi için para öder mi?
 **Durum (2026-12-24):** Hazırlık bitti. Hiçbir mesaj gönderilmedi, sayfa yayında değil.
@@ -34,10 +34,11 @@ Tatil haftasında gönderim yok. 26 Ocak'tan 15 Mart 2027'ye 48 gün kalıyor.
 Gönderilen, yanıt, görüşme, başvuru (`source` alanına göre), yazılı onay.
 
 ## Yayından önce
-- [ ] Ad: "Hand Renewals" çalışma adı. `handrenewals.com` RDAP'ta kayıtlı görünmüyor (2026-12-24); marka kaydıyla birlikte tekrar kontrol et. Test için alan adı şart değil, ücretsiz `*.netlify.app` adresi yeter.
+- [x] Ad: CertRounds. 2026-12-24'te `certrounds.com` ve `.app` RDAP'ta kayıtlı görünmüyordu, `certrounds.netlify.app` boştu, web aramasında aynı adlı ürün çıkmadı. Marka taraması yapılmadı.
+- [ ] İletişim e-postası: `certrounds@gmail.com` (alınmışsa `certrounds.app@gmail.com`). Alan adı alınınca `hello@` adresine geçilir.
 - [x] Fiyat: ayda 20 $ (2026-12-24). Ön ödeme ve iade sözü yok.
 - [ ] `site/index.html` içindeki `CONFIG`: iletişim e-postası ve işletmeci adı (gerçek kişi adı)
-- [ ] Gizlilik metni: form kişisel veri topluyor
+- [x] Gizlilik metni sayfada (taslak; 12 ay içinde silme sözü veriyor)
 - [ ] Netlify hesabı aç, `site/` klasörünü yükle, panelde form algılamayı aç
 - [ ] Yayındaki sayfadan gerçek bir deneme başvurusu gönder ve panele düştüğünü gör
 - [ ] Toplu e-posta kurallarını hedef ülke için kontrol et. Listede e-posta ilk olarak yalnızca ABD ve Birleşik Krallık'ta öneriliyor, diğerlerinde iletişim formu. Bu bir tedbir, hukuki görüş değil.

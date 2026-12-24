@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hand Renewals for MSPs</title>
-<meta name="claude:search" content="Landing page for Hand Renewals, a tool for managed service providers that swap TLS certificates by hand. Visitors see a two-year heat map of upcoming swaps, try a sample job list with simulated certificate checks, estimate their yearly workload and request early access. Navy page with a blue to red colour scale.">
+<title>CertRounds for MSPs</title>
+<meta name="claude:search" content="Landing page for CertRounds, a tool for managed service providers that swap TLS certificates by hand. Visitors see a two-year heat map of upcoming swaps, try a sample job list with simulated certificate checks, estimate their yearly workload and request early access. Navy page with a blue to red colour scale.">
 <meta name="description" content="Track every TLS certificate your team installs by hand: a job per device, a check that the new certificate is live, and a report you can bill from.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@800&family=Red+Hat+Text:wght@400;600&display=swap">
@@ -47,11 +47,11 @@ footer{padding:26px max(5vw,16px);color:var(--dim);font-size:14px}
 </style>
 </head>
 <body>
-<nav><b>Hand Renewals</b><a href="#demo">Try it</a><a href="#work">Workload</a><a href="#price">Price</a><a class="keep" href="#join">Request a place</a></nav>
+<nav><b>CertRounds</b><a href="#demo">Try it</a><a href="#work">Workload</a><a href="#price">Price</a><a class="keep" href="#join">Request a place</a></nav>
 
 <header class="band hero"><div class="in">
 <h1>Bill every certificate you swap by hand</h1>
-<p>Firewalls, NAS boxes, printers and old servers often can’t renew their own TLS certificates. Hand Renewals gives your team one job per device, checks that the new certificate is live, and turns finished work into a report for each client.</p>
+<p>Firewalls, NAS boxes, printers and old servers often can’t renew their own TLS certificates. CertRounds gives your team one job per device, checks that the new certificate is live, and turns finished work into a report for each client.</p>
 <div class="row"><a class="btn go" href="#demo">Try the sample jobs</a><a class="btn" href="#join">Request early access</a></div>
 </div></header>
 
@@ -94,9 +94,9 @@ footer{padding:26px max(5vw,16px);color:var(--dim);font-size:14px}
 <label for="how">How do you track them today?<input id="how" name="today" maxlength="300"></label>
 <div class="hp" aria-hidden="true"><label for="website">Leave empty<input id="website" name="website" tabindex="-1" autocomplete="off"></label></div>
 <button class="go" id="send">Request a place</button><p id="msg" role="status"></p>
-<p class="sm dim">We use this only to contact you about Hand Renewals. Ask us to delete it at any time.</p></form>
+<p class="sm dim">We use this only to contact you about CertRounds. Ask us to delete it at any time.</p><details class="sm"><summary>Privacy</summary><p id="priv">We collect what you enter in this form and which link brought you here, so we can reply and decide what to build. The form is stored by our web host, Netlify. The page loads its fonts from Google. We don’t sell your details or use tracking cookies, and we delete them within 12 months unless you become a customer.</p></details></form>
 </div></section>
-<footer><div class="in" id="foot">Hand Renewals is in development and not yet on sale.</div></footer>
+<footer><div class="in" id="foot">CertRounds is in development and not yet on sale.</div></footer>
 
 <script>
 {
@@ -146,7 +146,8 @@ function calc(){const v=(i,d)=>{const e=$(i),n=+e.value;return e.value!==''&&n>=
 $('cf').oninput=calc;calc();
 
 /* form */
-if(CONFIG.operator||CONFIG.contactEmail)$('foot').textContent=['Hand Renewals is in development and not yet on sale.',CONFIG.operator&&`Run by ${CONFIG.operator}.`,CONFIG.contactEmail&&`Contact: ${CONFIG.contactEmail}`].filter(Boolean).join(' ');
+if(CONFIG.contactEmail)$('priv').append(` To see or delete your details, write to ${CONFIG.contactEmail}.`);
+if(CONFIG.operator||CONFIG.contactEmail)$('foot').textContent=['CertRounds is in development and not yet on sale.',CONFIG.operator&&`Run by ${CONFIG.operator}.`,CONFIG.contactEmail&&`Contact: ${CONFIG.contactEmail}`].filter(Boolean).join(' ');
 $('join').onsubmit=async e=>{e.preventDefault();const f=e.target,m=$('msg'),b=$('send');if(f.website.value)return;
  if(!f.email.checkValidity()||!f.company.value.trim()){m.textContent='Enter a valid work email and your company name.';(f.email.checkValidity()?f.company:f.email).focus();return}
  if(!CONFIG.formEndpoint&&!netlify){m.textContent='This is a preview: sign-ups aren’t connected yet, so nothing was sent.';return}
