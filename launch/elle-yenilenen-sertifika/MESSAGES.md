@@ -1,7 +1,7 @@
 # Ulaşma metinleri
 
 `{...}` alanlarını doldurmadan gönderme. Her mesaj elle ve tek tek gönderilir. Bağlantıdaki `?r=` değeri başvurunun hangi mesajdan geldiğini gösterir.
-Her e-postanın sonunda gerçek ad, şirket adı ve posta adresi ile "istemiyorsan yaz, bir daha yazmam" cümlesi bulunmalı.
+Her e-postanın sonunda gerçek ad ve posta adresi (henüz şirket yok; varmış gibi yazma) ile "istemiyorsan yaz, bir daha yazmam" cümlesi bulunmalı.
 
 ## A: Sertifikalar hakkında yazmış firmalar
 Önce yazılarını gerçekten oku ve ikinci cümleyi ona göre yaz.
@@ -17,7 +17,7 @@ Her e-postanın sonunda gerçek ad, şirket adı ve posta adresi ile "istemiyors
 > How do you track those installs today? If it's a problem, a two-minute demo is here: {URL}?r=mail-a
 >
 > {Full name}
-> {Company, postal address}
+> {Postal address}
 > If you'd rather not hear from me, reply "no" and I won't write again.
 
 ## B: Güvenlik duvarı yöneten ya da genel MSP'ler
@@ -33,7 +33,7 @@ Her e-postanın sonunda gerçek ad, şirket adı ve posta adresi ile "istemiyors
 > Roughly how many devices do you still update by hand? You can try a sample here: {URL}?r=mail-b
 >
 > {Full name}
-> {Company, postal address}
+> {Postal address}
 > If you'd rather not hear from me, reply "no" and I won't write again.
 
 ## Hatırlatma: 5 iş günü sonra, yalnızca bir kez
@@ -56,6 +56,10 @@ Her e-postanın sonunda gerçek ad, şirket adı ve posta adresi ile "istemiyors
 5. Bugün neyle takip ediyorsunuz, buna ne ödüyorsunuz?
 6. Mart 2027'den sonra ne yapmayı planlıyorsunuz?
 
-Sonra demoyu göster ve teklifi söyle: "Founding members prepay three months, $117. If the hosted version isn't live by 15 March 2027, you get it all back. Do you want one of the ten places?"
+Sonra demoyu göster ve fiyatı söyle: "It will be $20 a month. Nothing to pay now. If the hosted version did what you just saw, would you subscribe when it opens?"
 
-"Güzel fikir" talep sayılmaz. Ön ödeme sayılır.
+Evet derse yazılı onay iste:
+
+> Thanks for the call. To confirm: you'd subscribe at $20 a month when the hosted version opens, for about {n} devices, as long as it {their must-have}. Is that right? No payment or contract now.
+
+"Güzel fikir" talep sayılmaz. Bu e-postaya verilen yazılı "evet" sayılır.

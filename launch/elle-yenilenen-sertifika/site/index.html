@@ -52,7 +52,7 @@ footer{padding:26px max(5vw,16px);color:var(--dim);font-size:14px}
 <header class="band hero"><div class="in">
 <h1>Bill every certificate you swap by hand</h1>
 <p>Firewalls, NAS boxes, printers and old servers often can’t renew their own TLS certificates. Hand Renewals gives your team one job per device, checks that the new certificate is live, and turns finished work into a report for each client.</p>
-<div class="row"><a class="btn go" href="#demo">Try the sample jobs</a><a class="btn" href="#join">Request a founding place</a></div>
+<div class="row"><a class="btn go" href="#demo">Try the sample jobs</a><a class="btn" href="#join">Request early access</a></div>
 </div></header>
 
 <section class="map" aria-labelledby="mt"><div class="in">
@@ -86,8 +86,8 @@ footer{padding:26px max(5vw,16px);color:var(--dim);font-size:14px}
 </div></section>
 
 <section class="band" id="price"><div class="in two" style="margin-top:0">
-<div><h2>Founding price</h2><p><span class="price">$39</span> a month</p><p>For the first 10 MSPs. Unlimited clients, up to 500 devices. The planned regular price is $49.</p><p id="terms">Founding members prepay three months ($117) to reserve a place. If the hosted version isn’t live by 15 March 2027, you get all of it back.</p><p class="sm dim">Requesting a place is free. We’ll reply before asking for any payment.</p></div>
-<form id="join" novalidate><h3 style="margin-bottom:14px">Request a founding place</h3>
+<div><h2>Planned price</h2><p><span class="price">$20</span> a month</p><p>Per MSP, with unlimited clients and up to 500 devices.</p><p>Nothing to pay now. The first 10 MSPs get early access and help shape the hosted version. You decide whether to subscribe once it’s live.</p></div>
+<form id="join" name="places" method="post" data-netlify="true" netlify-honeypot="website" novalidate><input type="hidden" name="form-name" value="places"><input type="hidden" name="source" id="source" value="direct"><h3 style="margin-bottom:14px">Request early access</h3>
 <label for="email">Work email<input id="email" name="email" type="email" autocomplete="email" required maxlength="200"></label>
 <label for="company">Company<input id="company" name="company" autocomplete="organization" required maxlength="200"></label>
 <label for="count">Devices updated by hand<select id="count" name="devices"><option>1–20</option><option>21–100</option><option>101–500</option><option>More than 500</option><option>Not sure</option></select></label>
@@ -102,6 +102,8 @@ footer{padding:26px max(5vw,16px);color:var(--dim);font-size:14px}
 {
 /* ---- Fill in before going live (see ../PLAN.md) ---- */
 const CONFIG={formEndpoint:'',contactEmail:'',operator:''};
+/* On a *.netlify.app address the form goes to Netlify Forms; anywhere else set formEndpoint (JSON POST). */
+const netlify=!CONFIG.formEndpoint&&location.hostname.endsWith('.netlify.app');
 
 const $=i=>document.getElementById(i),DAY=864e5,iso=d=>d.toISOString().slice(0,10);
 const now=new Date(),T0=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
@@ -147,10 +149,10 @@ $('cf').oninput=calc;calc();
 if(CONFIG.operator||CONFIG.contactEmail)$('foot').textContent=['Hand Renewals is in development and not yet on sale.',CONFIG.operator&&`Run by ${CONFIG.operator}.`,CONFIG.contactEmail&&`Contact: ${CONFIG.contactEmail}`].filter(Boolean).join(' ');
 $('join').onsubmit=async e=>{e.preventDefault();const f=e.target,m=$('msg'),b=$('send');if(f.website.value)return;
  if(!f.email.checkValidity()||!f.company.value.trim()){m.textContent='Enter a valid work email and your company name.';(f.email.checkValidity()?f.company:f.email).focus();return}
- if(!CONFIG.formEndpoint){m.textContent='This is a preview: sign-ups aren’t connected yet, so nothing was sent.';return}
+ if(!CONFIG.formEndpoint&&!netlify){m.textContent='This is a preview: sign-ups aren’t connected yet, so nothing was sent.';return}
  b.disabled=true;m.textContent='Sending…';
- try{const d=Object.fromEntries(new FormData(f));delete d.website;d.source=(new URLSearchParams(location.search).get('r')||'direct').slice(0,40);
-  const r=await fetch(CONFIG.formEndpoint,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(d)});if(!r.ok)throw 0;m.textContent='Thanks. We’ll email you about your place.';f.reset()}
+ try{$('source').value=(new URLSearchParams(location.search).get('r')||'direct').slice(0,40);const d=Object.fromEntries(new FormData(f));if(!netlify){delete d.website;delete d['form-name']}
+  const r=await fetch(netlify?'/':CONFIG.formEndpoint,{method:'POST',headers:{'Content-Type':netlify?'application/x-www-form-urlencoded':'application/json',Accept:'application/json'},body:netlify?new URLSearchParams(d).toString():JSON.stringify(d)});if(!r.ok)throw 0;m.textContent='Thanks. We’ll email you about your place.';f.reset()}
  catch{m.textContent='That didn’t send. Your details are still here; please try again.'}finally{b.disabled=false}};
 }
 </script>

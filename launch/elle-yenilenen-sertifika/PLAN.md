@@ -22,22 +22,24 @@ Tatil haftasında gönderim yok. 26 Ocak'tan 15 Mart 2027'ye 48 gün kalıyor.
 ## Karar kuralı
 | 26 Ocak'taki sonuç | Karar |
 |---|---|
-| En az 3 ön ödeme | SaaS'ı tamamla |
-| 1–2 ön ödeme, ya da elle değişimden zaman veya para kaybettiğini anlatan en az 5 firma | Teklifi değiştir, 2 hafta daha dene |
-| Bunların altı | Dur, alınan ödemeleri iade et, `hayir-kurumu-eyalet-bagis-kaydi` için aynı testi yap |
+| Fiyatı bilerek en az 5 firmadan yazılı "açılınca abone olurum" | SaaS'ı tamamla, şirket ve ödeme işini başlat |
+| 2–4 yazılı onay, ya da elle değişimden zaman veya para kaybettiğini anlatan en az 5 firma | Teklifi değiştir, 2 hafta daha dene |
+| Bunların altı | Dur, `hayir-kurumu-eyalet-bagis-kaydi` için aynı testi yap |
 
-35 soğuk mesajdan 3 ödeme zor bir hedef. Topluluk gönderileri ve tanıdık tavsiyesi bu yüzden plana dahil. Hiç yanıt gelmezse bu talep olmadığını kanıtlamaz; önce mesajın ulaştığını kontrol et.
+Şirket olmadığı için ön ödeme alınmıyor. Yazılı onay, ödemeden zayıf bir kanıttır; bu yüzden eşik 3 yerine 5.
+
+35 soğuk mesajdan 5 onay zor bir hedef. Topluluk gönderileri ve tanıdık tavsiyesi bu yüzden plana dahil. Hiç yanıt gelmezse bu talep olmadığını kanıtlamaz; önce mesajın ulaştığını kontrol et.
 
 ## Haftalık ölçüm
-Gönderilen, yanıt, görüşme, başvuru (`source` alanına göre), ön ödeme.
+Gönderilen, yanıt, görüşme, başvuru (`source` alanına göre), yazılı onay.
 
 ## Yayından önce
-- [ ] Ad: "Hand Renewals" çalışma adı. `handrenewals.com` RDAP'ta kayıtlı görünmüyor (2026-12-24); satın alırken ve marka kaydında tekrar kontrol et.
-- [ ] Fiyat ve iade sözünü onayla: ayda 39 $, 3 ay peşin 117 $, 15 Mart 2027'de yayında değilse tam iade. Bu bağlayıcı bir taahhüt.
-- [ ] `site/index.html` içindeki `CONFIG`: form adresi (JSON POST kabul eden ve başka alan adından isteğe izin veren bir servis), iletişim e-postası, işletmeci adı
+- [ ] Ad: "Hand Renewals" çalışma adı. `handrenewals.com` RDAP'ta kayıtlı görünmüyor (2026-12-24); marka kaydıyla birlikte tekrar kontrol et. Test için alan adı şart değil, ücretsiz `*.netlify.app` adresi yeter.
+- [x] Fiyat: ayda 20 $ (2026-12-24). Ön ödeme ve iade sözü yok.
+- [ ] `site/index.html` içindeki `CONFIG`: iletişim e-postası ve işletmeci adı (gerçek kişi adı)
 - [ ] Gizlilik metni: form kişisel veri topluyor
-- [ ] Ödeme bağlantısı: şirketin bulunduğu ülkeyi destekleyen bir sağlayıcı. Sayfada ödeme alınmıyor, bağlantı başvurana elle gönderilir.
-- [ ] Statik barındırma, ardından yayındaki sayfadan gerçek bir deneme başvurusu
+- [ ] Netlify hesabı aç, `site/` klasörünü yükle, panelde form algılamayı aç
+- [ ] Yayındaki sayfadan gerçek bir deneme başvurusu gönder ve panele düştüğünü gör
 - [ ] Toplu e-posta kurallarını hedef ülke için kontrol et. Listede e-posta ilk olarak yalnızca ABD ve Birleşik Krallık'ta öneriliyor, diğerlerinde iletişim formu. Bu bir tedbir, hukuki görüş değil.
 
 Prototip uygulama (`mvps/elle-yenilenen-sertifika-takvimi`) bu testte internete açılmaz: girişi yok ve doğrulama özelliği verilen her adrese bağlanıyor. Sayfadaki örnek bu yüzden sahte veriyle, tarayıcı içinde çalışıyor.
