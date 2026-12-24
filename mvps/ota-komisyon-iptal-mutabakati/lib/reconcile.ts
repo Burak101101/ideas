@@ -33,6 +33,7 @@ export type ResultRow = {
   expected: number | null; // expected commission
   charged: number | null; // commission on the invoice
   overpaid: number; // max(0, charged - expected)
+  belowRate: boolean; // matched, but charged less than the contract rate: worth knowing, nothing to dispute
 };
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -187,7 +188,9 @@ export function reconcile(invoice: InvoiceLine[], pms: PmsLine[], contractRate: 
       // The agency has already credited the difference: nothing left to dispute.
       if (credited && expected != null && (charged ?? 0) - expected < 0.01) reasons.length = 0;
     }
-    out.push(finish({ ...base, pms: p, category: reasons.length ? "suspect" : "matched", reasons, expected }));
+    const belowRate = !reasons.length && p.status === "active" && rate != null && !!inv.amount && inv.amount > 0 && charged != null
+      && rate - charged / inv.amount > 0.0005 && expected != null && expected - charged > 0.015;
+    out.push(finish({ ...base, pms: p, category: reasons.length ? "suspect" : "matched", reasons, expected, belowRate }));
   }
 
   for (const [k, g] of groups) {
@@ -198,10 +201,10 @@ export function reconcile(invoice: InvoiceLine[], pms: PmsLine[], contractRate: 
   return out;
 }
 
-function finish(r: Omit<ResultRow, "overpaid">): ResultRow {
+function finish(r: Omit<ResultRow, "overpaid" | "belowRate"> & { belowRate?: boolean }): ResultRow {
   const expected = r.expected == null ? null : round2(r.expected);
   const overpaid = r.category === "suspect" && r.charged != null && expected != null ? round2(Math.max(0, r.charged - expected)) : 0;
-  return { ...r, expected, overpaid };
+  return { ...r, expected, overpaid, belowRate: r.belowRate ?? false };
 }
 
 export function summarize(rows: ResultRow[]): Record<Category, number> {

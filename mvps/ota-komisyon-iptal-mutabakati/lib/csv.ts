@@ -85,6 +85,9 @@ export function toTable(records: string[][], headerRow = 0): Table {
   return { headers, rows, repeated: [...repeated] };
 }
 
+/** How many rows are the same in every column as an earlier row. */
+export const repeatedRows = (rows: string[][]): number => rows.length - new Set(rows.map((r) => JSON.stringify(r))).size;
+
 export const parseCsv = (input: string): Table => toTable(parseRecords(input));
 
 /** A spreadsheet may run a cell starting with one of these as a formula (including the full-width forms). */

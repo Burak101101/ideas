@@ -221,3 +221,17 @@ describe("reading records", () => {
     expect(toPmsLines([{ id: "1", nights: "2.000" }, { id: "2", nights: "?", checkIn: "1 Nov 2026", checkOut: "4 Nov 2026" }]).map((l) => l.nights)).toEqual([2, 3]);
   });
 });
+
+describe("commission below the contract rate", () => {
+  const one = (l: InvoiceLine, p: PmsLine, rate: number | null = 15) => reconcile([l], [p], rate)[0];
+  it("stays matched but is noted", () => {
+    expect(one(inv("A1", 200, 24), pms("A1", 200))).toMatchObject({ category: "matched", belowRate: true, overpaid: 0 });
+    expect(one(inv("A1", 200, 0), pms("A1", 200)).belowRate).toBe(true);
+  });
+  it("is not noted for rounding, without a contract rate, or for cancelled and suspect lines", () => {
+    expect(one(inv("A1", 9.99, 1.49), pms("A1", 9.99)).belowRate).toBe(false);
+    expect(one(inv("A1", 200, 24), pms("A1", 200), null).belowRate).toBe(false);
+    expect(one(inv("A1", 200, 0), pms("A1", 200, "cancelled")).belowRate).toBe(false);
+    expect(one(inv("A1", 200, 24, 3), pms("A1", 200)).belowRate).toBe(false);
+  });
+});

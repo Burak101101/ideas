@@ -1,26 +1,23 @@
 ---
 status: in-progress
-day: 4
+day: 5
 ---
-## Son oturum (2026-12-23)
-- Build: geçti · Birim: 141/141 · E2E: 30/30
-- Ö1 düzeltildi: aynı numaralı fatura satırları (oda başına satır, bölünmüş konaklama, alacak satırı) toplanıp rezervasyon başına tek sonuç satırı oluyor (`mergeInvoice`). Aynı satırın tekrarı, yalnızca PMS'teki oda sayısından fazlaysa ve o satır olmadan da toplam PMS tutarının altına inmiyorsa "duplicate charge" sayılıyor.
-- Ö2 düzeltildi: dosya önce katı UTF-8, olmazsa Windows-1254 okunuyor (`decodeCsv`; BOM'lu UTF-16 da). Ekranda not çıkıyor. Geçerli dosyayı reddeden bozuk karakter eşiği kaldırıldı.
-- Ö3 düzeltildi: `1.500` binlik okunuyor. Dosyadaki diğer tutarlar ondalık işaretini gösteriyorsa ona uyuluyor (`22.125` + `147.5` → ondalık); kanıt yoksa ekranda not var.
-- Y1 düzeltildi: ay adlı tarihler (İngilizce/Türkçe) okunuyor; okunamayan gece sayısı ekranda bildiriliyor.
-- Y2 düzeltildi: "Total"/"Toplam" satırları ve numarasız satırlar atlanıyor, sayısı gösteriliyor.
-- Y3 düzeltildi: başlık satırı ilk 20 satırda otomatik bulunuyor, "Header row" listesinden elle de seçilebiliyor.
-- Y4 düzeltildi: aynı adlı sütunlar numaralanıyor (`Amount (2)`) ve uyarı çıkıyor.
-- Dünkü review'daki yolculuk benzer verilerle tekrarlandı: istenen toplam 705.00 (doğru değer).
-- Yeni e2e: `e2e/review4.spec.ts`.
+## Son oturum (2026-12-24)
+- Build: geçti · Birim: 155/155 · E2E: 35/35
+- 2026-12-23 için review yok (tester çalışmamış). En yeni review'ın (2026-12-22) maddeleri gün 4'te kapatılmıştı; bu oturumda "Sıradaki işler" yapıldı. Gün 4 ve gün 5 değişiklikleri henüz test edilmedi.
+- İtiraz takibi: satır başına To do / Disputed / Credited / Rejected işareti, toplu "Mark as disputed", durum başına toplam; işaretler tarayıcıda hatırlanıyor, işaretli satırlar "tümünü seç"e girmiyor (`lib/marks.ts`).
+- Sonuç tablosunda arama ve sıralama; "tümünü seç" görünen satırlarla sınırlı, gizli kalan seçimler bildiriliyor; "Clear selection" düğmesi (`lib/view.ts`).
+- Sözleşme oranının altında kesilen satırlar Matched kalıyor, satırda not çıkıyor.
+- Birebir aynı PMS satırları için panelde not (dünkü "Bilinen sorunlar" maddesi; hesap değişmedi).
+- 5.000 satırla denendi: "tümünü seç" ve arama 1 saniyenin altında, konsolda hata yok.
+- Yeni e2e: `e2e/follow-up.spec.ts`.
 
 ## Sıradaki işler
-- Satır bazında "itiraz edildi / kabul edildi" işareti (tarayıcıda).
-- Sonuç tablosunda arama/sıralama.
-- Sözleşme oranının altında kesilen satırlar için ayrı bilgi notu (şu an sessizce Matched).
+- Tester review'ından gelecek maddeler. Kapsamdaki beş çekirdek özellik tamam; planlanmış başka iş yok.
 
 ## Bilinen sorunlar
 - Belirsiz `AA/GG` – `GG/AA` tarihleri gün/ay varsayılır; iki haneli yıl yalnızca ay adlı tarihlerde okunur.
 - Yalnızca bir fatura dosyası ve bir PMS dosyası aynı anda yüklenebilir.
-- Birebir aynı iki PMS satırı iki oda sayılıp toplanır; PMS satırı yanlışlıkla iki kez aktarılmışsa faturadaki gerçek mükerrer kaçabilir.
+- Birebir aynı iki PMS satırı iki oda sayılıp toplanır; yanlışlıkla iki kez aktarılmışsa gerçek mükerrer kaçabilir (ekranda not var).
+- İtiraz işareti yalnızca rezervasyon numarasına bağlı; aynı numara sonraki faturada eski işaretiyle görünür.
 - UTF-8 dışı dosyalar yalnızca Windows-1254 olarak denenir (Kiril, Yunan, Orta Avrupa kodlamaları bozuk görünür; ekranda not var).

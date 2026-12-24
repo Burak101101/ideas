@@ -19,12 +19,15 @@ tarayıcıda karşılaştırır, rezervasyon numarasıyla eşleştirir ve fazla 
 - Beklenen komisyon = oran × min(fatura tutarı, PMS tutarı). Oran: girilen sözleşme oranı; boşsa satırın kendi efektif oranı (o durumda oran kontrolü yapılmaz).
   İptal/no-show için yalnızca PMS'teki "tahsil edilen ceza/ücret" sütunu (isteğe bağlı) komisyona tabidir; sütun yoksa beklenen 0.
 - Şüpheli satırları seçip tahmini fazla ödeme toplamı; seçili satırlar için 4 sütunlu itiraz CSV'si (rezervasyon no, neden, beklenen, kesilen) ya da kopyalanabilir itiraz metni (isteğe bağlı fatura no/dönem ve tesis adıyla). Fazla ödemesi olmayan şüpheli satırlar "tümünü seç"e girmez; elle seçilirse metinde ayrı, kredi istemeyen bölümde listelenir. Beklenen komisyon hesaplanamıyorsa CSV hücresi boş kalır.
+- İtiraz takibi: şüpheli satırlar "To do / Disputed / Credited / Rejected" olarak işaretlenir (tek tek ya da "Mark as disputed" ile topluca); durum başına adet ve tutar gösterilir. İşaretli satırlar "tümünü seç"e girmez, böylece aynı itiraz iki kez gönderilmez.
+- Sonuç tablosunda rezervasyon numarasıyla arama ve sıralama (numara, kesilen, beklenen, fazla ödeme). "Tümünü seç" yalnızca görünen satırlara uygulanır; filtre dışında kalan seçimler ayrıca bildirilir.
+- Sözleşme oranının altında kesilen satırlar Matched kalır ama satırda not olarak yazılır.
 - İndirilen CSV'de `=`, `+`, `-`, `@` ile başlayan metinler başına `'` eklenerek etkisizleştirilir (formül enjeksiyonu; düz negatif sayılar hariç).
 - "Try with sample data" ile uydurma örnek verilerle (`lib/sample.ts`) tüm akış denenebilir.
 
 ## Stack ve gerekçe
 Next.js (App Router) + TypeScript + Tailwind. **Prisma/SQLite yok:** MVP kapsamı sunucu tarafı depolamayı açıkça dışarıda bırakıyor;
-dosyalar yalnızca tarayıcıda okunur, hiçbir veri sunucuya gitmez. Kalıcı olanlar: sütun eşlemeleri, durum anlamları, sözleşme oranı, para birimi ve tesis adı (`localStorage`).
+dosyalar yalnızca tarayıcıda okunur, hiçbir veri sunucuya gitmez. Kalıcı olanlar: sütun eşlemeleri, durum anlamları, sözleşme oranı, para birimi, tesis adı ve itiraz işaretleri (rezervasyon numarasıyla) (`localStorage`).
 
 ## Çalıştırma
 ```bash
@@ -42,6 +45,7 @@ Yok.
 ## Eksikler / sınırlar
 - PDF fatura okunmaz (kapsam dışı); fatura CSV'ye çevrilmeli.
 - Tarih biçimi: `YYYY-MM-DD`, `GG.AA.YYYY`, `GG/AA/YYYY` (gün > 12 ise `AA/GG/YYYY`). Ay adlı tarihler de okunur (`1 Nov 2026`, `1 Kasım 2026`). Belirsiz eğik çizgili tarihler gün/ay kabul edilir.
-- Tamamen aynı iki PMS satırı (yanlışlıkla iki kez dışa aktarılmış) da oda sayılır ve toplanır; bu, "base above PMS" ve "duplicate charge" kontrollerini gevşetir.
+- Tamamen aynı iki PMS satırı (yanlışlıkla iki kez dışa aktarılmış) da oda sayılır ve toplanır; bu, "base above PMS" ve "duplicate charge" kontrollerini gevşetir. Böyle satır varsa PMS panelinde not çıkar.
+- İtiraz işaretleri yalnızca rezervasyon numarasına bağlıdır: aynı rezervasyon sonraki faturada yeniden çıkarsa eski işaretiyle görünür. Başka tarayıcıya taşınmaz.
 - Tek satırda birden çok oda gösteren PMS dökümünde faturadaki "oda-gece" sayısı gece sayısından büyük görünebilir (konaklama farkı).
 - Birden çok para birimi ve vergi dahil/hariç tutar ayrımı yok.

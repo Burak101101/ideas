@@ -9,13 +9,15 @@ import {
   CATEGORY_LABEL, disputeRows, disputeText, readingNotes, reasonText, reconcile, summarize, toInvoiceLines, toPmsLines, totalOverpaid,
   type Category, type ResultRow,
 } from "@/lib/reconcile";
+import { MARK_LABEL, MARKS, markOf, markTotals, parseMarks, setMarks, type Mark, type Marks } from "@/lib/marks";
+import { CATEGORY_ORDER, nextSort, viewRows, type Sort, type SortKey } from "@/lib/view";
 import { SAMPLE_INVOICE, SAMPLE_PMS } from "@/lib/sample";
 
 const RATE_KEY = "ota-recon:contract-rate";
 const CUR_KEY = "ota-recon:currency";
 const STATUS_KEY = "ota-recon:status-map";
 const PROP_KEY = "ota-recon:property";
-const CATS: Category[] = ["suspect", "notInPms", "notOnInvoice", "matched"];
+const MARKS_KEY = "ota-recon:dispute-marks";
 const money = (n: number | null | undefined) => (n == null ? "—" : n.toFixed(2));
 
 type Source = Pick<Loaded, "name" | "encoding" | "records">;
@@ -61,6 +63,9 @@ export default function Reconciler() {
   const [showText, setShowText] = useState(false);
   const [copied, setCopied] = useState(false);
   const [overrides, setOverrides] = useState<StatusOverrides>({});
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<Sort | null>(null);
+  const [marks, setMarkState] = useState<Marks>({});
   const [invoiceRef, setInvoiceRef] = useState("");
   const [property, setProperty] = useState("");
 
@@ -69,6 +74,7 @@ export default function Reconciler() {
       setRate(localStorage.getItem(RATE_KEY) ?? "");
       setCurrency(localStorage.getItem(CUR_KEY) ?? "");
       setProperty(localStorage.getItem(PROP_KEY) ?? "");
+      setMarkState(parseMarks(localStorage.getItem(MARKS_KEY)));
       setOverrides(JSON.parse(localStorage.getItem(STATUS_KEY) ?? "{}") ?? {});
     } catch { /* storage unavailable */ }
   }, []);
@@ -82,6 +88,12 @@ export default function Reconciler() {
     });
   }
   const persist = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
+
+  function mark(ids: string[], m: Mark) {
+    const n = setMarks(marks, ids, m);
+    setMarkState(n);
+    persist(MARKS_KEY, JSON.stringify(n));
+  }
 
   function setLoaded(role: Role, name: string, text: string, encoding: Encoding = "utf-8") {
     const r = load(role, name, text, encoding);
@@ -157,11 +169,34 @@ export default function Reconciler() {
 
   const summary = summarize(rows);
   const chosen = rows.filter((r) => r.category === "suspect" && selected.has(r.key));
-  const visible = filter === "all" ? [...rows].sort((a, b) => CATS.indexOf(a.category) - CATS.indexOf(b.category)) : rows.filter((r) => r.category === filter);
+  const visible = useMemo(() => viewRows(rows, { category: filter, query, sort }), [rows, filter, query, sort]);
   const suspects = rows.filter((r) => r.category === "suspect");
   const claimable = suspects.filter((r) => r.overpaid > 0);
   const zeroCount = suspects.length - claimable.length;
-  const allSelected = claimable.length > 0 && claimable.every((r) => selected.has(r.key));
+  // "Select all" covers the lines on screen that ask for money and have not been dealt with yet.
+  const selectable = visible.filter((r) => r.category === "suspect" && r.overpaid > 0 && markOf(marks, r.id) === "open");
+  const allSelected = selectable.length > 0 && selectable.every((r) => selected.has(r.key));
+  const visibleKeys = new Set(visible.map((r) => r.key));
+  const hiddenChosen = chosen.filter((r) => !visibleKeys.has(r.key)).length;
+  const totals = markTotals(rows, marks);
+  const markedCount = suspects.length - totals.open.count;
+  const cur = currency.trim() ? `${currency.trim()} ` : "";
+
+  function toggleAll() {
+    setSelected((s) => {
+      const n = new Set(s);
+      for (const r of selectable) if (allSelected) n.delete(r.key); else n.add(r.key);
+      return n;
+    });
+  }
+
+  const sortHead = (by: SortKey, label: string, right = true) => (
+    <th className={`p-2 ${right ? "text-right" : ""}`} aria-sort={sort?.by === by ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
+      <button type="button" className="whitespace-nowrap font-semibold uppercase tracking-wide hover:underline" onClick={() => setSort(nextSort(sort, by))}>
+        {label}<span aria-hidden="true">{sort?.by === by ? (sort.dir === "asc" ? " ↑" : " ↓") : " ↕"}</span>
+      </button>
+    </th>
+  );
 
   function toggle(key: string) {
     setSelected((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
@@ -221,7 +256,7 @@ export default function Reconciler() {
             </div>
           )}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="summary">
-            {CATS.map((c) => (
+            {CATEGORY_ORDER.map((c) => (
               <button key={c} type="button" onClick={() => setFilter(filter === c ? "all" : c)} aria-pressed={filter === c}
                 className={`card text-left ${filter === c ? "ring-2 ring-teal" : ""}`} data-testid={`count-${c}`}>
                 <span className="block text-xs uppercase tracking-wide text-ink/60">{CATEGORY_LABEL[c]}</span>
@@ -233,14 +268,26 @@ export default function Reconciler() {
           <div className="card flex flex-wrap items-center gap-3" data-testid="selection-bar">
             <span className="text-sm">
               <span data-testid="selected-count">{chosen.length}</span> selected · estimated overpaid{" "}
-              <strong data-testid="overpaid-total">{currency.trim() ? `${currency.trim()} ` : ""}{totalOverpaid(chosen).toFixed(2)}</strong>
+              <strong data-testid="overpaid-total">{cur}{totalOverpaid(chosen).toFixed(2)}</strong>
+              {hiddenChosen > 0 && <span className="text-amber" data-testid="hidden-selected"> · {hiddenChosen} not shown by the current filter</span>}
             </span>
             <span className="flex-1" />
             <button type="button" className="btn" disabled={!chosen.length}
               onClick={() => downloadText("commission-dispute.csv", toCsv(disputeRows(chosen)))}>Download CSV</button>
             <button type="button" className="btn-ghost" disabled={!chosen.length} onClick={copyText}>{copied ? "Copied" : "Copy dispute text"}</button>
             <button type="button" className="btn-ghost" disabled={!chosen.length} onClick={() => setShowText((v) => !v)}>{showText ? "Hide text" : "Show text"}</button>
+            <button type="button" className="btn-ghost" disabled={!chosen.length} onClick={() => mark(chosen.map((r) => r.id), "disputed")}>Mark as disputed</button>
+            <button type="button" className="btn-ghost" disabled={!chosen.length} onClick={() => setSelected(new Set())}>Clear selection</button>
           </div>
+          {markedCount > 0 && (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" data-testid="mark-totals">
+              {MARKS.filter((m) => totals[m].count > 0).map((m) => (
+                <span key={m}>{MARK_LABEL[m]}: {totals[m].count} · {cur}{totals[m].amount.toFixed(2)}</span>
+              ))}
+              <span className="text-xs text-ink/60">Lines already marked are left out of “select all”. Marks are kept in this browser by reservation number.</span>
+              <button type="button" className="text-xs text-teal underline" onClick={() => mark(suspects.map((r) => r.id), "open")}>Reset marks for these files</button>
+            </div>
+          )}
           {zeroCount > 0 && (
             <p className="text-xs text-ink/60" data-testid="zero-note">
               {zeroCount === 1 ? "1 suspect line has" : `${zeroCount} suspect lines have`} no overpaid amount and {zeroCount === 1 ? "is" : "are"} left out of “select all”.
@@ -263,22 +310,31 @@ export default function Reconciler() {
             <textarea readOnly aria-label="Dispute text" className="field h-48 font-mono text-xs" value={disputeText(chosen, currency.trim(), meta)} />
           )}
 
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="block">
+              <span className="label">Find a reservation</span>
+              <input type="search" className="field w-56" aria-label="Find a reservation" value={query} placeholder="Part of the number"
+                onChange={(e) => setQuery(e.target.value)} />
+            </label>
+            <span className="pb-2 text-xs text-ink/60" data-testid="shown-count">{visible.length} of {rows.length} lines shown</span>
+          </div>
+
           <div className="overflow-x-auto rounded-lg border border-line bg-white">
             <table className="w-full text-sm">
               <thead className="bg-paper text-left text-xs uppercase tracking-wide text-ink/70">
                 <tr>
                   <th className="p-2">
-                    <input type="checkbox" aria-label="Select all suspect lines" checked={allSelected} disabled={!claimable.length}
-                      onChange={() => setSelected(allSelected ? new Set() : new Set(claimable.map((r) => r.key)))} />
+                    <input type="checkbox" aria-label="Select all suspect lines" checked={allSelected} disabled={!selectable.length} onChange={toggleAll} />
                   </th>
-                  <th className="p-2">Reservation</th>
+                  {sortHead("id", "Reservation", false)}
                   <th className="p-2">Result</th>
                   <th className="p-2 text-right">Nights inv / PMS</th>
                   <th className="p-2 text-right">Amount inv / PMS</th>
                   <th className="p-2">PMS status</th>
-                  <th className="p-2 text-right">Charged</th>
-                  <th className="p-2 text-right">Expected</th>
-                  <th className="p-2 text-right">Overpaid</th>
+                  {sortHead("charged", "Charged")}
+                  {sortHead("expected", "Expected")}
+                  {sortHead("overpaid", "Overpaid")}
+                  <th className="p-2">Dispute</th>
                 </tr>
               </thead>
               <tbody>
@@ -295,6 +351,7 @@ export default function Reconciler() {
                     </td>
                     <td className="p-2" data-col="result">
                       <span className={badge(r.category)}>{CATEGORY_LABEL[r.category]}{r.reasons.length ? ` — ${reasonText(r)}` : ""}</span>
+                      {r.belowRate && <span className="block text-xs text-ink/60">Charged below your contract rate; nothing to dispute</span>}
                     </td>
                     <td className="p-2 text-right">{r.invoice?.nights ?? "—"} / {r.pms?.nights ?? "—"}</td>
                     <td className="p-2 text-right">{money(r.invoice?.amount)} / {money(r.pms?.amount)}</td>
@@ -305,8 +362,19 @@ export default function Reconciler() {
                     <td className="p-2 text-right" data-col="charged">{money(r.charged)}</td>
                     <td className="p-2 text-right" data-col="expected">{money(r.expected)}</td>
                     <td className="p-2 text-right font-semibold" data-col="overpaid">{r.overpaid ? r.overpaid.toFixed(2) : ""}</td>
+                    <td className="p-2">
+                      {r.category === "suspect" && (
+                        <select className="field w-28" aria-label={`Dispute status of ${r.id}`} value={markOf(marks, r.id)}
+                          onChange={(e) => mark([r.id], e.target.value as Mark)}>
+                          {MARKS.map((m) => <option key={m} value={m}>{MARK_LABEL[m]}</option>)}
+                        </select>
+                      )}
+                    </td>
                   </tr>
                 ))}
+                {!visible.length && (
+                  <tr className="border-t border-line"><td colSpan={10} className="p-4 text-center text-ink/60">No lines match this search or filter.</td></tr>
+                )}
               </tbody>
             </table>
           </div>

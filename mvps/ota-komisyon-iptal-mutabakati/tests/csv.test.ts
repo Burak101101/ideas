@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeCsv, notCsvReason, parseCsv, parseRecords, toCsv, toTable } from "@/lib/csv";
+import { decodeCsv, notCsvReason, parseCsv, parseRecords, toCsv, toTable, repeatedRows } from "@/lib/csv";
 
 describe("parseCsv", () => {
   it("parses quoted fields, escaped quotes and CRLF", () => {
@@ -84,5 +84,12 @@ describe("header rows (Y3, Y4)", () => {
     const t = toTable([["Amount", "Amount", "Amount (2)", "", ""], ["1", "2", "3", "4", ""]]);
     expect(t.headers).toEqual(["Amount", "Amount (3)", "Amount (2)", "Column 4", ""]);
     expect(t.repeated).toEqual(["Amount"]);
+  });
+});
+
+describe("repeatedRows", () => {
+  it("counts rows that are the same in every column as an earlier one", () => {
+    expect(repeatedRows([["1", "a"], ["1", "b"], ["1", "a"], ["1", "a"]])).toBe(2);
+    expect(repeatedRows([["1", "a,b"], ["1,a", "b"]])).toBe(0);
   });
 });

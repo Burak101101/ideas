@@ -1,7 +1,7 @@
 "use client";
 import { duplicateColumns, FIELDS, missingRequired, type Mapping, type Role } from "@/lib/mapping";
 import type { Status, StatusValue } from "@/lib/parse";
-import type { Encoding, Table } from "@/lib/csv";
+import { repeatedRows, type Encoding, type Table } from "@/lib/csv";
 import { parseAmount } from "@/lib/parse";
 import type { readingNotes } from "@/lib/reconcile";
 
@@ -24,6 +24,8 @@ function noteTexts(role: Role, l: Loaded, n: Notes): string[] {
     out.push("This file was not saved as UTF-8, so it was read as Turkish / Western Windows text. If letters look wrong, save it again as “CSV UTF-8”.");
   for (const h of l.table.repeated) out.push(`“${h}” appears more than once in this file. Later columns are numbered; check that the right one is chosen.`);
   if (l.mapping.id && n.skipped > 0) out.push(`${rows(n.skipped)} without a reservation number (such as a total) ${n.skipped === 1 ? "was" : "were"} skipped.`);
+  const same = role === "pms" ? repeatedRows(l.table.rows) : 0;
+  if (same > 0) out.push(`${rows(same)} ${same === 1 ? "is an exact copy" : "are exact copies"} of another row and ${same === 1 ? "is" : "are"} counted as extra rooms. If the export repeated them by mistake, remove them, or overcharges may be missed.`);
   if (n.ambiguous) out.push(`“${n.ambiguous}” is read as ${parseAmount(n.ambiguous)}. If it should have three decimals, save the file with two decimals instead.`);
   if (l.mapping.id && n.noNights > 0) {
     const m = l.mapping;
