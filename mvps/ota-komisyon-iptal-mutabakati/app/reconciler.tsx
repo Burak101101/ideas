@@ -4,12 +4,12 @@ import FilePanel, { type Loaded } from "./file-panel";
 import { downloadText } from "./download";
 import { decodeCsv, notCsvReason, parseRecords, toCsv, toTable, type Encoding } from "@/lib/csv";
 import { applyMapping, bestIdColumns, findHeaderRow, guessMapping, idOverlap, loadMapping, missingRequired, saveMapping, type Role } from "@/lib/mapping";
-import { distinctStatuses, parseAmount, type Status, type StatusOverrides } from "@/lib/parse";
+import { distinctStatuses, parseAmount, parseOverrides, type DateOrder, type Status, type StatusOverrides } from "@/lib/parse";
 import {
   CATEGORY_LABEL, disputeRows, disputeText, readingNotes, reasonText, reconcile, summarize, toInvoiceLines, toPmsLines, totalOverpaid,
   type Category, type ResultRow,
 } from "@/lib/reconcile";
-import { MARK_LABEL, MARKS, markOf, markTotals, parseMarks, setMarks, type Mark, type Marks } from "@/lib/marks";
+import { MARK_LABEL, MARKS, markOf, markTotals, parseMarks, restoreMarks, setMarks, updateStored, type Mark, type Marks } from "@/lib/marks";
 import { CATEGORY_ORDER, nextSort, viewRows, type Sort, type SortKey } from "@/lib/view";
 import { SAMPLE_INVOICE, SAMPLE_PMS } from "@/lib/sample";
 
@@ -20,12 +20,18 @@ const PROP_KEY = "ota-recon:property";
 const MARKS_KEY = "ota-recon:dispute-marks";
 const money = (n: number | null | undefined) => (n == null ? "—" : n.toFixed(2));
 
+// Reading `localStorage` itself can throw when site data is blocked, so it is only touched inside the calls.
+const storage = {
+  getItem: (k: string) => localStorage.getItem(k),
+  setItem: (k: string, v: string) => localStorage.setItem(k, v),
+};
+
 type Source = Pick<Loaded, "name" | "encoding" | "records">;
 
 function withHeader(role: Role, src: Source, headerRow: number): Loaded {
   const table = toTable(src.records, headerRow);
   const chosen = loadMapping(role, table.headers) ?? {};
-  return { ...src, headerRow, table, chosen, mapping: { ...guessMapping(role, table.headers), ...chosen } };
+  return { ...src, headerRow, table, chosen, dateChoice: null, mapping: { ...guessMapping(role, table.headers), ...chosen } };
 }
 
 function load(role: Role, name: string, text: string, encoding: Encoding): Loaded | string {
@@ -38,7 +44,10 @@ function load(role: Role, name: string, text: string, encoding: Encoding): Loade
 }
 
 const recordsOf = (l: Loaded) => applyMapping(l.table.headers, l.table.rows, l.mapping);
-const notesOf = (l: Loaded | null) => (l ? readingNotes(recordsOf(l)) : null);
+const notesOf = (l: Loaded | null) => (l ? readingNotes(recordsOf(l), l.dateChoice) : null);
+
+/** The last change to dispute marks, so that it can be taken back. */
+type Undo = { text: string; before: [string, Mark][]; selected: Set<string> };
 
 type Files = Record<Role, Loaded | null>;
 
@@ -66,6 +75,7 @@ export default function Reconciler() {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort | null>(null);
   const [marks, setMarkState] = useState<Marks>({});
+  const [undo, setUndo] = useState<Undo | null>(null);
   const [invoiceRef, setInvoiceRef] = useState("");
   const [property, setProperty] = useState("");
 
@@ -75,24 +85,46 @@ export default function Reconciler() {
       setCurrency(localStorage.getItem(CUR_KEY) ?? "");
       setProperty(localStorage.getItem(PROP_KEY) ?? "");
       setMarkState(parseMarks(localStorage.getItem(MARKS_KEY)));
-      setOverrides(JSON.parse(localStorage.getItem(STATUS_KEY) ?? "{}") ?? {});
+      setOverrides(parseOverrides(localStorage.getItem(STATUS_KEY)));
     } catch { /* storage unavailable */ }
+    // Another tab changed something: show it here too. `key` is null when all storage was cleared.
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === MARKS_KEY || e.key === null) setMarkState(parseMarks(e.newValue));
+      if (e.key === STATUS_KEY || e.key === null) setOverrides(parseOverrides(e.newValue));
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   function onStatus(key: string, status: Status | "") {
-    setOverrides((o) => {
+    setOverrides(updateStored(storage, STATUS_KEY, overrides, parseOverrides, (o) => {
       const n = { ...o };
       if (status) n[key] = status; else delete n[key];
-      persist(STATUS_KEY, JSON.stringify(n));
       return n;
-    });
+    }));
   }
   const persist = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
 
   function mark(ids: string[], m: Mark) {
-    const n = setMarks(marks, ids, m);
-    setMarkState(n);
-    persist(MARKS_KEY, JSON.stringify(n));
+    const lines = `${ids.length} line${ids.length === 1 ? "" : "s"}`;
+    setUndo({
+      text: m === "open" ? `Marks removed from ${lines}.` : `${lines} marked as ${MARK_LABEL[m].toLowerCase()}.`,
+      before: ids.map((id) => [id, markOf(marks, id)]), selected,
+    });
+    setMarkState(updateStored(storage, MARKS_KEY, marks, parseMarks, (cur) => setMarks(cur, ids, m)));
+    // A line that has been dealt with must not end up in the next dispute.
+    if (m !== "open") {
+      const dealt = new Set(ids);
+      const done = new Set(rows.filter((r) => dealt.has(r.id)).map((r) => r.key));
+      setSelected((s) => new Set([...s].filter((k) => !done.has(k))));
+    }
+  }
+
+  function undoMark() {
+    if (!undo) return;
+    setMarkState(updateStored(storage, MARKS_KEY, marks, parseMarks, (cur) => restoreMarks(cur, undo.before)));
+    setSelected(undo.selected);
+    setUndo(null);
   }
 
   function setLoaded(role: Role, name: string, text: string, encoding: Encoding = "utf-8") {
@@ -105,6 +137,7 @@ export default function Reconciler() {
       setFiles((f) => alignIds({ ...f, [role]: r }));
     }
     setSelected(new Set());
+    setUndo(null);
     setShowText(false);
   }
 
@@ -122,6 +155,14 @@ export default function Reconciler() {
       return cur ? alignIds({ ...f, [role]: withHeader(role, cur, headerRow) }) : f;
     });
     setSelected(new Set());
+    setUndo(null);
+  }
+
+  function onDateOrder(role: Role, dateChoice: DateOrder) {
+    setFiles((f) => {
+      const cur = f[role];
+      return cur ? { ...f, [role]: { ...cur, dateChoice } } : f;
+    });
   }
 
   function onMap(role: Role, key: string, header: string) {
@@ -146,7 +187,7 @@ export default function Reconciler() {
 
   const rows: ResultRow[] = useMemo(() => {
     if (!ready || !files.invoice || !files.pms) return [];
-    return reconcile(toInvoiceLines(recordsOf(files.invoice)), toPmsLines(recordsOf(files.pms), overrides), rateError ? null : contractRate);
+    return reconcile(toInvoiceLines(recordsOf(files.invoice), files.invoice.dateChoice), toPmsLines(recordsOf(files.pms), overrides, files.pms.dateChoice), rateError ? null : contractRate);
   }, [ready, files, contractRate, rateError, overrides]);
 
   // Few or no matches usually means the wrong reservation number column (or files for different periods).
@@ -230,7 +271,7 @@ export default function Reconciler() {
       <div className="grid gap-4 md:grid-cols-2">
         {(["invoice", "pms"] as Role[]).map((role) => (
           <FilePanel key={role} role={role} loaded={files[role]} error={errors[role]}
-            notes={role === "invoice" ? invoiceNotes : pmsNotes} onHeaderRow={(n) => onHeaderRow(role, n)}
+            notes={role === "invoice" ? invoiceNotes : pmsNotes} onHeaderRow={(n) => onHeaderRow(role, n)} onDateOrder={(o) => onDateOrder(role, o)}
             onFile={(f) => onFile(role, f)} onMap={(k, h) => onMap(role, k, h)}
             statuses={role === "pms" ? pmsStatuses : undefined} onStatus={onStatus} />
         ))}
@@ -279,6 +320,11 @@ export default function Reconciler() {
             <button type="button" className="btn-ghost" disabled={!chosen.length} onClick={() => mark(chosen.map((r) => r.id), "disputed")}>Mark as disputed</button>
             <button type="button" className="btn-ghost" disabled={!chosen.length} onClick={() => setSelected(new Set())}>Clear selection</button>
           </div>
+          {undo && (
+            <p role="status" className="text-sm" data-testid="undo-bar">
+              {undo.text} <button type="button" className="text-teal underline" onClick={undoMark}>Undo</button>
+            </p>
+          )}
           {markedCount > 0 && (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" data-testid="mark-totals">
               {MARKS.filter((m) => totals[m].count > 0).map((m) => (

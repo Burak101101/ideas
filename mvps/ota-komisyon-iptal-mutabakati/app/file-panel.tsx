@@ -1,8 +1,7 @@
 "use client";
 import { duplicateColumns, FIELDS, missingRequired, type Mapping, type Role } from "@/lib/mapping";
-import type { Status, StatusValue } from "@/lib/parse";
 import { repeatedRows, type Encoding, type Table } from "@/lib/csv";
-import { parseAmount } from "@/lib/parse";
+import { parseAmount, parseDate, type DateOrder, type Status, type StatusValue } from "@/lib/parse";
 import type { readingNotes } from "@/lib/reconcile";
 
 export type Loaded = {
@@ -13,8 +12,12 @@ export type Loaded = {
   table: Table;
   mapping: Mapping;
   chosen: Mapping; // only the fields the user set by hand
+  dateChoice: DateOrder | null; // day/month order set by hand; null = taken from the file
 };
 type Notes = ReturnType<typeof readingNotes>;
+
+const longDate = (raw: string) =>
+  new Date((parseDate(raw) ?? 0) * 86_400_000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 /** How the file was read, where that could change the result. */
 function noteTexts(role: Role, l: Loaded, n: Notes): string[] {
@@ -27,6 +30,12 @@ function noteTexts(role: Role, l: Loaded, n: Notes): string[] {
   const same = role === "pms" ? repeatedRows(l.table.rows) : 0;
   if (same > 0) out.push(`${rows(same)} ${same === 1 ? "is an exact copy" : "are exact copies"} of another row and ${same === 1 ? "is" : "are"} counted as extra rooms. If the export repeated them by mistake, remove them, or overcharges may be missed.`);
   if (n.ambiguous) out.push(`“${n.ambiguous}” is read as ${parseAmount(n.ambiguous)}. If it should have three decimals, save the file with two decimals instead.`);
+  if (n.dates.ambiguous) out.push(`“${n.dates.ambiguous}” is read as ${longDate(n.dates.ambiguous)}. If the file puts the month first, change “Date order” above.`);
+  if (role === "invoice") {
+    const { flipped, credits } = n.commission;
+    if (flipped) out.push("Most commissions in this file are negative, so a minus is read as a charge. If this is a credit note, its lines are not overcharges.");
+    if (credits > 0) out.push(`${rows(credits)} ${credits === 1 ? "is" : "are"} read as a credit (commission given back to you).`);
+  }
   if (l.mapping.id && n.noNights > 0) {
     const m = l.mapping;
     out.push(m.nights || (m.checkIn && m.checkOut)
@@ -48,6 +57,7 @@ export default function FilePanel(props: {
   error: string | null;
   notes: Notes | null;
   onHeaderRow: (row: number) => void;
+  onDateOrder: (order: DateOrder) => void;
   onFile: (f: File) => void;
   onMap: (key: string, header: string) => void;
   statuses?: StatusValue[];
@@ -98,6 +108,15 @@ export default function FilePanel(props: {
               </label>
             ))}
           </fieldset>
+          {props.notes?.dates.numeric && (
+            <label className="block">
+              <span className="text-xs text-ink/80">Date order</span>
+              <select className="field" aria-label="Date order" value={props.notes.dates.order ?? "dmy"} onChange={(e) => props.onDateOrder(e.target.value as DateOrder)}>
+                <option value="dmy">Day first (31/12/2026)</option>
+                <option value="mdy">Month first (12/31/2026)</option>
+              </select>
+            </label>
+          )}
           {missing.length > 0 && (
             <p className="text-sm text-amber" data-testid={`missing-${role}`}>Choose a column for: {missing.join(", ")}</p>
           )}

@@ -79,11 +79,37 @@ function monthNameDate(s: string): [number, number, number] | null {
   return [year.length === 4 ? +year : 2000 + +year, m + 1, +day];
 }
 
+export type DateOrder = "dmy" | "mdy";
+
+/** "11/05/2026" or "11-05-2026": the first two numbers can be day and month in either order. Dotted dates are day.month. */
+const TWO_WAY_DATE = /^(\d{1,2})([/-])(\d{1,2})\2(\d{4})/;
+
 /**
- * Parses YYYY-MM-DD, DD.MM.YYYY, DD/MM/YYYY (MM/DD/YYYY when the day part is > 12) and dates with an English or
- * Turkish month name. Returns a UTC day number.
+ * Finds the day/month order used in a set of dates. `order` is null without evidence or when values disagree;
+ * `ambiguous` is then the first date that could be read two ways. `numeric`: there are dates the order applies to.
  */
-export function parseDate(raw: string | undefined): number | null {
+export function dateOrder(values: (string | undefined)[]): { order: DateOrder | null; ambiguous: string | null; numeric: boolean } {
+  const found = new Set<DateOrder>();
+  let ambiguous: string | null = null;
+  let numeric = false;
+  for (const v of values) {
+    const r = TWO_WAY_DATE.exec(v?.trim() ?? "");
+    if (!r) continue;
+    numeric = true;
+    const a = +r[1], b = +r[3];
+    if (a > 12 && b <= 12) found.add("dmy");
+    else if (b > 12 && a <= 12) found.add("mdy");
+    else if (a !== b && a <= 12) ambiguous ??= r[0];
+  }
+  const order = found.size === 1 ? [...found][0] : null;
+  return { order, ambiguous: order ? null : ambiguous, numeric };
+}
+
+/**
+ * Parses YYYY-MM-DD, DD.MM.YYYY, DD/MM/YYYY or MM/DD/YYYY and dates with an English or Turkish month name.
+ * `order` decides slashed dates that could be either (day first when not given). Returns a UTC day number.
+ */
+export function parseDate(raw: string | undefined, order: DateOrder | null = null): number | null {
   if (!raw) return null;
   const s = raw.trim();
   let y: number, m: number, d: number;
@@ -91,7 +117,7 @@ export function parseDate(raw: string | undefined): number | null {
   if (r) { y = +r[1]; m = +r[2]; d = +r[3]; }
   else if ((r = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/.exec(s))) {
     let a = +r[1], b = +r[2];
-    if (r[0].includes("/") && b > 12 && a <= 12) [a, b] = [b, a];
+    if (TWO_WAY_DATE.test(s) && a <= 12 && (b > 12 || order === "mdy")) [a, b] = [b, a];
     d = a; m = b; y = +r[3];
   } else {
     const named = monthNameDate(s);
@@ -105,9 +131,9 @@ export function parseDate(raw: string | undefined): number | null {
   return Math.round(t / 86_400_000);
 }
 
-export function nightsBetween(checkIn: string | undefined, checkOut: string | undefined): number | null {
-  const a = parseDate(checkIn);
-  const b = parseDate(checkOut);
+export function nightsBetween(checkIn: string | undefined, checkOut: string | undefined, order: DateOrder | null = null): number | null {
+  const a = parseDate(checkIn, order);
+  const b = parseDate(checkOut, order);
   if (a == null || b == null || b < a) return null;
   return b - a;
 }
@@ -127,6 +153,17 @@ export function detectStatus(raw: string | undefined): Status {
   if (/gelme(di|yen|mis|mı[sş])|girisyapmad/.test(s)) return "noshow";
   if (/cancel|iptal|storn|annul/.test(s)) return "cancelled";
   return "active";
+}
+
+/** Reads stored status meanings; damaged entries are dropped. */
+export function parseOverrides(raw: string | null): StatusOverrides {
+  try {
+    const o: unknown = JSON.parse(raw ?? "{}");
+    if (!o || typeof o !== "object" || Array.isArray(o)) return {};
+    return Object.fromEntries(Object.entries(o).filter(([, v]) => ["active", "cancelled", "noshow"].includes(v)));
+  } catch {
+    return {};
+  }
 }
 
 export function normalizeStatus(raw: string | undefined, overrides: StatusOverrides = {}): Status {

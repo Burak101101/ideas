@@ -24,6 +24,26 @@ export function setMarks(marks: Marks, ids: string[], mark: Mark): Marks {
   return Object.fromEntries(m);
 }
 
+/** Puts back earlier marks, one per reservation number. */
+export const restoreMarks = (marks: Marks, before: [string, Mark][]): Marks =>
+  before.reduce((m, [id, mark]) => setMarks(m, [id], mark), marks);
+
+/**
+ * Changes a stored value starting from what is in storage now, so that changes made in another tab are kept.
+ * When storage does not work, the change is applied to this tab's own value.
+ */
+export function updateStored<T>(
+  storage: Pick<Storage, "getItem" | "setItem">, key: string, current: T, parse: (raw: string | null) => T, change: (value: T) => T,
+): T {
+  try {
+    const next = change(parse(storage.getItem(key)));
+    storage.setItem(key, JSON.stringify(next));
+    return next;
+  } catch {
+    return change(current);
+  }
+}
+
 /** Reads stored marks; anything that is not a known mark is dropped. */
 export function parseMarks(raw: string | null): Marks {
   try {

@@ -1,4 +1,4 @@
-import { decimalMark, isTotalLabel, nightsBetween, normId, normalizeStatus, parseAmount, type DecimalMark, type Status, type StatusOverrides } from "./parse";
+import { dateOrder, decimalMark, isTotalLabel, nightsBetween, normId, normalizeStatus, parseAmount, type DateOrder, type Status, type StatusOverrides } from "./parse";
 
 export type Category = "matched" | "suspect" | "notInPms" | "notOnInvoice";
 export type Reason = "duplicate" | "cancelled" | "noshow" | "stay" | "base" | "rate";
@@ -41,33 +41,74 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 type Rec = Record<string, string>;
 
 /** Nights are small, so "2.000" is 2 and never two thousand. */
-const nightsOf = (r: Rec) => parseAmount(r.nights, "any") ?? nightsBetween(r.checkIn, r.checkOut);
+const nightsColumn = (r: Rec) => parseAmount(r.nights, "any");
+const nightsOf = (r: Rec, order: DateOrder | null) => nightsColumn(r) ?? nightsBetween(r.checkIn, r.checkOut, order);
 const moneyMark = (rs: Rec[]) => decimalMark(rs.flatMap((r) => [r.amount, r.commission, r.fee]));
 const hasId = (r: Rec) => !!normId(r.id ?? "") && !isTotalLabel(r.id);
 
-function toInvoiceLine(r: Rec, mark: DecimalMark | null): InvoiceLine {
-  return { id: r.id.trim(), nights: nightsOf(r), amount: parseAmount(r.amount, mark), commission: parseAmount(r.commission, mark) };
+/** Day/month order of a file's dates: the user's choice, or what the whole file shows. */
+function fileDates(rs: Rec[], choice: DateOrder | null) {
+  const d = dateOrder(rs.flatMap((r) => [r.checkIn, r.checkOut]));
+  return choice ? { ...d, order: choice, ambiguous: null } : d;
 }
 
-function toPmsLine(r: Rec, mark: DecimalMark | null, overrides: StatusOverrides): PmsLine {
-  return { id: r.id.trim(), nights: nightsOf(r), amount: parseAmount(r.amount, mark), status: normalizeStatus(r.status, overrides), fee: parseAmount(r.fee, mark) };
+/**
+ * Some invoices print every commission as a deduction ("-150"). When more reservations are charged with a minus than
+ * without one, the sign is turned around for the whole file. Rows with a negative amount and reservations with both
+ * signs contain a credit, so they say nothing about the file.
+ */
+function normalizeSigns(lines: InvoiceLine[]): { lines: InvoiceLine[]; flipped: boolean } {
+  const signs = new Map<string, Set<number>>();
+  for (const l of lines) {
+    if (!l.commission || (l.amount ?? 0) < 0) continue;
+    const k = normId(l.id);
+    signs.set(k, (signs.get(k) ?? new Set()).add(Math.sign(l.commission)));
+  }
+  let balance = 0;
+  for (const s of signs.values()) if (s.size === 1) balance += [...s][0];
+  if (balance >= 0) return { lines, flipped: false };
+  return {
+    flipped: true,
+    lines: lines.map((l) => (l.commission ? { ...l, commission: (l.amount ?? 0) < 0 ? -Math.abs(l.commission) : -l.commission } : l)),
+  };
 }
 
-/** Reads all rows of a file. The decimal mark is taken from the whole file; total rows and rows without a number are skipped. */
-export function toInvoiceLines(rs: Rec[]): InvoiceLine[] {
+function readInvoice(rs: Rec[], choice: DateOrder | null) {
   const { mark } = moneyMark(rs);
-  return rs.filter(hasId).map((r) => toInvoiceLine(r, mark));
+  const used = rs.filter(hasId);
+  const { order } = fileDates(used, choice);
+  return normalizeSigns(used.map((r) => (
+    { id: r.id.trim(), nights: nightsOf(r, order), amount: parseAmount(r.amount, mark), commission: parseAmount(r.commission, mark) })));
 }
 
-export function toPmsLines(rs: Rec[], overrides: StatusOverrides = {}): PmsLine[] {
+/**
+ * Reads all rows of a file. The decimal mark, the date order and the sign of commissions are taken from the whole
+ * file; total rows and rows without a number are skipped.
+ */
+export const toInvoiceLines = (rs: Rec[], choice: DateOrder | null = null): InvoiceLine[] => readInvoice(rs, choice).lines;
+
+export function toPmsLines(rs: Rec[], overrides: StatusOverrides = {}, choice: DateOrder | null = null): PmsLine[] {
   const { mark } = moneyMark(rs);
-  return rs.filter(hasId).map((r) => toPmsLine(r, mark, overrides));
+  const used = rs.filter(hasId);
+  const { order } = fileDates(used, choice);
+  return used.map((r) => (
+    { id: r.id.trim(), nights: nightsOf(r, order), amount: parseAmount(r.amount, mark), status: normalizeStatus(r.status, overrides), fee: parseAmount(r.fee, mark) }));
 }
 
 /** What the user should know about how a file was read. */
-export function readingNotes(rs: Rec[]): { skipped: number; noNights: number; ambiguous: string | null } {
+export function readingNotes(rs: Rec[], choice: DateOrder | null = null) {
   const used = rs.filter(hasId);
-  return { skipped: rs.length - used.length, noNights: used.filter((r) => nightsOf(r) == null).length, ambiguous: moneyMark(rs).ambiguous };
+  const dates = fileDates(used, choice);
+  // Dates do not matter where the file gives the number of nights itself.
+  if (used.every((r) => nightsColumn(r) != null)) { dates.ambiguous = null; dates.numeric = false; }
+  const { lines, flipped } = readInvoice(rs, choice);
+  return {
+    skipped: rs.length - used.length,
+    noNights: used.filter((r) => nightsOf(r, dates.order) == null).length,
+    ambiguous: moneyMark(rs).ambiguous,
+    dates,
+    commission: { flipped, credits: lines.filter((l) => (l.commission ?? 0) < 0).length },
+  };
 }
 
 const sum = (xs: (number | null)[]): number | null => {
@@ -188,7 +229,7 @@ export function reconcile(invoice: InvoiceLine[], pms: PmsLine[], contractRate: 
       // The agency has already credited the difference: nothing left to dispute.
       if (credited && expected != null && (charged ?? 0) - expected < 0.01) reasons.length = 0;
     }
-    const belowRate = !reasons.length && p.status === "active" && rate != null && !!inv.amount && inv.amount > 0 && charged != null
+    const belowRate = !reasons.length && p.status === "active" && rate != null && !!inv.amount && inv.amount > 0 && charged != null && charged >= 0
       && rate - charged / inv.amount > 0.0005 && expected != null && expected - charged > 0.015;
     out.push(finish({ ...base, pms: p, category: reasons.length ? "suspect" : "matched", reasons, expected, belowRate }));
   }
