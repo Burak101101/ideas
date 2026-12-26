@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #22252e;
+  --color-soft: #5c6270;
+  --color-paper: #f3f4f1;
+  --color-line: #d5d8d2;
+  --color-plum: #56315e;
+  --color-late: #a02c2c;
+  --color-soon: #8a5300;
+  --color-fine: #2c6343;
+}
+
+body { background: var(--color-paper); color: var(--color-ink); }
+
+@layer components {
+  .card { @apply rounded-md border border-line bg-white p-4 sm:p-5; }
+  .field { @apply w-full min-w-0 rounded border border-[#8d929c] bg-white px-2.5 py-2 text-base sm:text-sm; }
+  .field[aria-invalid="true"] { @apply border-late; }
+  .btn { @apply inline-flex cursor-pointer items-center justify-center rounded border border-[#8d929c] bg-white px-3 py-2 text-sm font-medium hover:bg-paper disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-main { @apply border-plum bg-plum text-white hover:bg-[#432549]; }
+  .link { @apply cursor-pointer text-plum underline underline-offset-2; }
+}
+
+:focus-visible { outline: 2px solid var(--color-plum); outline-offset: 2px; }
+
+@media print {
+  body { background: #fff; }
+  @page { margin: 2cm; }
+}
