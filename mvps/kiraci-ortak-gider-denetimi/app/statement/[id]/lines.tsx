@@ -13,10 +13,16 @@ export function Lines({ st, r, hasCap }: { st: Statement; r: Result; hasCap: boo
   const set = (line: string, patch: Partial<Line>) => update((s) => patchLine(s, st.id, line, patch));
 
   const addPasted = () => {
-    const { lines, skipped } = parsePastedLines(paste ?? "");
+    const { lines, skipped, unclear, several } = parsePastedLines(paste ?? "");
     if (lines.length) update((s) => editLines(s, st.id, (old) => [...old.filter((l) => !isBlank(l)), ...lines.map((l) => newLine(l))]));
-    setMsg(`Added ${lines.length} line(s).${skipped.length ? ` Skipped: ${skipped.map((x) => `“${x.slice(0, 60)}”`).join(", ")}.` : ""}`);
-    if (lines.length) setPaste(null);
+    setMsg([
+      `Added ${lines.length} line(s).`,
+      skipped.length && `Skipped: ${skipped.map((x) => `“${x.slice(0, 60)}”`).join(", ")}.`,
+      unclear.length && `Not added: ${unclear.length} row(s) where the building total is unclear. They are still in the box; leave one amount in each, then add them again.`,
+      several && "Some rows had several amounts; the first was taken as the building total, so check them.",
+    ].filter(Boolean).join(" "));
+    if (unclear.length) setPaste(unclear.join("\n"));
+    else if (lines.length) setPaste(null);
   };
 
   return (

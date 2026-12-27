@@ -94,33 +94,63 @@ export function guessControllable(name: string): boolean {
 
 export interface PastedLines {
   lines: { name: string; amount: string }[];
+  /** Headings, totals and rows without an amount. */
   skipped: string[];
+  /** Rows where the building total cannot be told from the other figures. */
+  unclear: string[];
+  /** At least one accepted row had more than one amount. */
+  several: boolean;
 }
 
-/** Rows copied from a spreadsheet or typed as "name  amount". The first amount after the name is used. */
+const NOT_A_COST = /\b(sub-?\s?)?totals?\b|\b(amount|balance) due\b|\b(tenant|your|our)(['’]s)?\s+(pro[- ]?rata\s+)?share\b/i;
+const isPercent = (s: string) => /^\d*\.?\d+%$/.test(s);
+const isDash = (s: string) => /^[-–—]+$/.test(s);
+const isBare = (s: string) => /^\d+$/.test(s);
+const isYear = (s: string) => /^20[1-4]\d$/.test(s);
+
+/** Splits "name  figure  figure …" where the columns are only separated by spaces. */
+function splitSpaced(row: string): { name: string; cells: string[] } {
+  const parts = row.replace(/\$\s+/g, "$").replace(/(\d)\s+%/g, "$1%").split(/\s+/);
+  let at = parts.length;
+  while (at > 0 && (parseMoney(parts[at - 1]) !== null || isPercent(parts[at - 1]) || isDash(parts[at - 1]))) at--;
+  // "Building 7 $1,800.00": a plain number in front of dollar figures belongs to the name.
+  while (at < parts.length - 1 && isBare(parts[at]) && parts.slice(at + 1).some((p) => p.includes("$"))) at++;
+  return { name: parts.slice(0, at).join(" ").replace(/[\s:]+$/, ""), cells: parts.slice(at) };
+}
+
+/**
+ * Rows copied from a spreadsheet, a PDF or typed as "name  amount". With several amounts the first is the building
+ * total, but only when it is also the largest: a tenant's part cannot exceed it.
+ */
 export function parsePastedLines(text: string): PastedLines {
-  const out: PastedLines = { lines: [], skipped: [] };
+  const out: PastedLines = { lines: [], skipped: [], unclear: [], several: false };
   for (const raw of text.split(/\r?\n/)) {
     const row = raw.trim();
     if (!row) continue;
+    const tabbed = row.includes("\t");
     let name = "";
-    let amount = "";
-    if (row.includes("\t")) {
-      const cells = raw.split("\t").map((c) => c.trim());
-      const n = cells.findIndex((c) => /\p{L}/u.test(c));
-      if (n >= 0) {
-        name = cells[n];
-        amount = cells.slice(n + 1).find((c) => parseMoney(c) !== null) ?? "";
-      }
-    } else {
-      const m = /^(.*\p{L}.*?)[\s:]+(\(?[-−]?\$?\s?[\d,]*\.?\d+\)?)$/u.exec(row);
-      if (m && parseMoney(m[2]) !== null) {
-        name = m[1].trim();
-        amount = m[2];
-      }
+    let cells: string[] = [];
+    if (tabbed) {
+      const all = raw.split("\t").map((c) => c.trim());
+      const n = all.findIndex((c) => /\p{L}/u.test(c));
+      if (n >= 0) [name, cells] = [all[n], all.slice(n + 1)];
+    } else ({ name, cells } = splitSpaced(row));
+
+    const amounts = cells.filter((c) => parseMoney(c) !== null);
+    const first = amounts[0];
+    const heading = first !== undefined && amounts.length === 1 && !tabbed && isBare(first) && (Number(first) < 100 || /\b[A-Z]{2}$/.test(name) && first.length === 5);
+    if (!/\p{L}/u.test(name) || first === undefined || NOT_A_COST.test(name) || isYear(first) || heading) {
+      out.skipped.push(row.replace(/\t+/g, " "));
+      continue;
     }
-    if (!name || !amount || /^(sub-?\s?|grand\s)?totals?\b/i.test(name)) out.skipped.push(row.replace(/\t+/g, " "));
-    else out.lines.push({ name, amount });
+    const size = (c: string) => Math.abs(parseMoney(c)!);
+    const percentFirst = !tabbed && cells.findIndex(isPercent) >= 0 && cells.findIndex(isPercent) < cells.indexOf(first);
+    if (percentFirst || amounts.some((a) => size(a) > size(first))) {
+      out.unclear.push(row.replace(/\t/g, "  "));
+      continue;
+    }
+    if (amounts.length > 1) out.several = true;
+    out.lines.push({ name, amount: first });
   }
   return out;
 }

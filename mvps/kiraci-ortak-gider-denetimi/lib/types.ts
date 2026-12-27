@@ -16,6 +16,10 @@ export interface Lease {
   disputeDays: string;
 }
 
+/** The lease fields that decide the figures and the deadline. */
+export const TERM_KEYS = ["tenantSqft", "buildingSqft", "fixedShare", "capPct", "exclusions", "disputeDays"] as const;
+export type Terms = Pick<Lease, (typeof TERM_KEYS)[number]>;
+
 export type Tri = "auto" | "yes" | "no";
 
 export interface Line {
@@ -35,11 +39,17 @@ export interface Statement {
   statedPct: string;
   estimatesPaid: string;
   priorControllable: string;
+  /** Time as a tenant when it was not the whole year, in months unless the unit is "days". */
+  occupied: string;
+  occupiedUnit: string;
   noticeSent: string;
+  /** Terms kept for this statement; null follows the lease. */
+  terms: Terms | null;
   lines: Line[];
-  /** The user's edited letter, and the generated text it was based on. */
+  /** The user's edited letter, the generated text it was based on (filled whenever the letter was edited), and the date it carries. */
   letterText: string;
   letterBase: string;
+  letterDate: string;
 }
 
 export interface State {

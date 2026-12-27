@@ -43,7 +43,8 @@ describe("no false accusations", () => {
   it("excluded line listed but not billed: nothing to dispute", () => {
     const r = run(lease({ exclusions: "roof" }), st([["Cleaning", "50,000"], ["Roof", "20,000"]], { claimed: "5,000" }));
     expect(r.over).toBe(0);
-    expect(kinds(r)).toEqual([["excluded", 200_000], ["offset", -200_000]]);
+    expect(kinds(r)).toEqual([]);
+    expect(r.notBilled).toEqual(["Roof"]);
   });
   it("sub-dollar difference is rounding", () => {
     const r = run(lease(), st([["Cleaning", "50,000"]], { claimed: "5,000.40" }));

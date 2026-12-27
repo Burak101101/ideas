@@ -8,7 +8,7 @@ const Row = ({ label, value, strong }: { label: string; value: string; strong?: 
 
 const balance = (c: number) => (c < 0 ? `${formatMoney(-c)} due back to you` : `${formatMoney(c)} to pay`);
 
-export function Outcome({ r, leaseId }: { r: Result; leaseId: string }) {
+export function Outcome({ r, leaseId, year }: { r: Result; leaseId: string; year: string }) {
   return (
     <section className="card mt-5" data-testid="outcome" aria-live="polite">
       <h2 className="text-lg font-semibold">Result</h2>
@@ -25,14 +25,26 @@ export function Outcome({ r, leaseId }: { r: Result; leaseId: string }) {
         <>
           <dl className="mt-2 max-w-lg">
             <Row label="Building costs listed" value={formatMoney(r.total)} />
-            <Row label={`Your share under the lease (${formatPercent(r.share.pct!)})`} value={formatMoney(r.correct)} />
+            <Row label={`Your share under the lease (${formatPercent(r.share.pct!)}${r.period.text ? ` for ${r.period.text}` : ""})`} value={formatMoney(r.correct)} />
             {r.claimed !== null && <Row label="Billed by the landlord" value={formatMoney(r.claimed)} />}
             {r.diff !== null && <Row strong label="Possible overcharge" value={formatMoney(r.over)} />}
           </dl>
           {r.claimed === null && <p className="mt-2 text-sm">Enter your share as billed to compare it.</p>}
-          {r.diff !== null && r.over === 0 && (
-            <p className="mt-2 text-sm">{r.diff <= -100 ? "The landlord billed less than your lease allows, so there is nothing to dispute here." : "The bill matches your lease on the points checked here."}</p>
+          {r.askPeriod && (
+            <p role="alert" className="mt-2 rounded border border-soon bg-[#fff4dd] p-3 text-sm text-soon">
+              The bill is lower than its own figures give for a full year. If you were a tenant for only part of {year}, enter that time above: a part-year bill can still contain an overcharge.
+            </p>
           )}
+          {r.diff !== null && r.over === 0 && !r.askPeriod && (
+            <p className="mt-2 text-sm">
+              {r.diff <= -100
+                ? "The landlord billed less than your lease allows, so there is nothing to dispute here."
+                : r.diff >= 100
+                  ? "The difference comes from rounding or from how the part of the year was counted, so it is not treated as an overcharge."
+                  : "The bill matches your lease on the points checked here."}
+            </p>
+          )}
+          {r.notBilled.length > 0 && <p className="mt-2 text-sm break-words">Listed on the statement but already left out of your bill: {r.notBilled.join("; ")}.</p>}
           {r.items.length > 0 && (
             <>
               <h3 className="mt-4 font-semibold">{r.diff === null ? "Findings so far" : "What makes up the difference"}</h3>

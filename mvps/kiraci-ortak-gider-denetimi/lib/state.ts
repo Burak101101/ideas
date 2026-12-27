@@ -1,4 +1,4 @@
-import type { Lease, Line, State, Statement, Tri } from "./types";
+import { type Lease, type Line, type State, type Statement, TERM_KEYS, type Terms, type Tri } from "./types";
 
 export const EMPTY: State = { leases: [], statements: [] };
 
@@ -15,8 +15,12 @@ export const newLine = (over: Partial<Line> = {}): Line => ({
 
 export const newStatement = (leaseId: string, over: Partial<Statement> = {}): Statement => ({
   id: newId(), leaseId, year: "", received: "", claimed: "", statedPct: "", estimatesPaid: "", priorControllable: "",
-  noticeSent: "", lines: [newLine()], letterText: "", letterBase: "", ...over,
+  occupied: "", occupiedUnit: "", noticeSent: "", terms: null, lines: [newLine()], letterText: "", letterBase: "", letterDate: "", ...over,
 });
+
+export const termsOf = (l: Lease): Terms => Object.fromEntries(TERM_KEYS.map((k) => [k, l[k]])) as unknown as Terms;
+/** The lease as it applies to one statement. */
+export const leaseFor = (l: Lease, s: Statement): Lease => (s.terms ? { ...l, ...s.terms } : l);
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const text = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "");
@@ -46,7 +50,7 @@ export function sanitize(raw: unknown): State | null {
       seen.add(line.id);
       return line;
     });
-    statements.set(s.id, { ...fill(newStatement(s.leaseId), s), lines });
+    statements.set(s.id, { ...fill(newStatement(s.leaseId), s), terms: isObj(s.terms) ? fill(termsOf(newLease()), s.terms) : null, lines });
   }
   return { leases: [...leases.values()], statements: [...statements.values()] };
 }

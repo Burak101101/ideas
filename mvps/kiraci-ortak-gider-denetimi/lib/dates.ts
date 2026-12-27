@@ -1,4 +1,5 @@
 import { parseNumber } from "./parse";
+import { leaseFor } from "./state";
 import type { Lease, Statement } from "./types";
 
 const DAY = 86_400_000;
@@ -45,7 +46,7 @@ export interface Deadline {
 const plural = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
 
 export function deadline(lease: Lease, st: Statement, today: string): Deadline {
-  const days = parseDays(lease.disputeDays);
+  const days = parseDays(leaseFor(lease, st).disputeDays);
   const due = days !== null && isDate(st.received) ? addDays(st.received, days) : null;
   const daysLeft = due ? daysBetween(today, due) : null;
   if (isDate(st.noticeSent)) return { level: "sent", due, daysLeft, label: `Notice sent ${formatDate(st.noticeSent)}` };

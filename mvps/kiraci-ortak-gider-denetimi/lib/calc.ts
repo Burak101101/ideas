@@ -9,6 +9,7 @@ import {
   similarExclusion,
   splitExclusions,
 } from "./parse";
+import { leaseFor } from "./state";
 import type { Lease, Line, Statement } from "./types";
 
 export interface Share {
@@ -32,7 +33,25 @@ export function leaseShare(lease: Lease): Share {
   return { pct: (t / b) * 100, source: "area", error: null };
 }
 
-export type ItemKind = "excluded" | "cap" | "rate" | "unexplained" | "offset" | "rounding";
+/** The part of the year the tenant pays for. `text` is null for a full year. */
+export interface Period {
+  fraction: number;
+  text: string | null;
+  error: string | null;
+}
+
+export function period(st: Statement): Period {
+  const raw = st.occupied.trim();
+  if (!raw) return { fraction: 1, text: null, error: null };
+  const days = st.occupiedUnit === "days";
+  const y = Number(st.year);
+  const full = !days ? 12 : y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0) && st.year.trim() ? 366 : 365;
+  const n = parseNumber(raw);
+  if (!n || n > full) return { fraction: 1, text: null, error: `The time you were a tenant must be above 0 and up to ${full} ${days ? "days" : "months"}. Leave it empty for a full year.` };
+  return { fraction: n / full, text: n === full ? null : `${n} of ${full} ${days ? "days" : "months"}`, error: null };
+}
+
+export type ItemKind = "excluded" | "cap" | "rate" | "period" | "unexplained" | "offset" | "rounding";
 
 export interface Item {
   kind: ItemKind;
@@ -60,6 +79,7 @@ export interface Result {
   issues: string[];
   warnings: string[];
   share: Share;
+  period: Period;
   lines: LineResult[];
   total: number;
   controllable: number;
@@ -73,6 +93,10 @@ export interface Result {
   /** Possible overcharge, never negative. */
   over: number;
   items: Item[];
+  /** Findings that are listed on the statement but were not charged to the tenant. */
+  notBilled: string[];
+  /** The bill is lower than its own figures give, which a part-year tenancy would explain. */
+  askPeriod: boolean;
   /** What is still owed (or due back, when negative) after monthly estimates. */
   balance: { claimed: number; correct: number; paid: number } | null;
 }
@@ -113,12 +137,26 @@ export function previousStatement(st: Statement, all: Statement[]): Statement | 
   return all.find((s) => s.id !== st.id && s.leaseId === st.leaseId && s.year.trim() === y) ?? null;
 }
 
-export function compute(lease: Lease, st: Statement, all: Statement[]): Result {
+/** The lease share written with 2 to 4 decimals, as statements usually print it. */
+const roundedShares = (pct: number) => [2, 3, 4].map((d) => Number(pct.toFixed(d)));
+
+interface Finding {
+  kind: "excluded" | "cap";
+  title: string;
+  detail: string;
+  /** Building cost in cents that the tenant should not share. */
+  cost: number;
+}
+
+export function compute(current: Lease, st: Statement, all: Statement[]): Result {
+  const lease = leaseFor(current, st);
   const share = leaseShare(lease);
   const lines = readLines(lease, st);
   const issues: string[] = [];
   const warnings: string[] = [];
+  const time = period(st);
   if (share.error) issues.push(share.error);
+  if (time.error) issues.push(time.error);
   for (const l of lines) if (l.error) issues.push(l.error);
 
   const money = (raw: string, label: string) => {
@@ -157,68 +195,89 @@ export function compute(lease: Lease, st: Statement, all: Statement[]): Result {
   if (all.some((s) => s.id !== st.id && s.leaseId === st.leaseId && s.year.trim() && s.year.trim() === st.year.trim()))
     warnings.push(`There is another ${st.year.trim()} statement for this lease.`);
 
-  const base = { issues, warnings, share, lines, total, controllable, prior, capAllowed, capOver, claimed };
+  const base = { issues, warnings, share, period: time, notBilled: [] as string[], askPeriod: false, lines, total, controllable, prior, capAllowed, capOver, claimed };
   if (issues.length || !lines.length || share.pct === null)
     return { ...base, correct: null, diff: null, over: 0, items: [], balance: null };
 
-  const p = share.pct / 100;
-  const part = (cents: number) => Math.round(cents * p + (cents < 0 ? -1e-6 : 1e-6));
-  const items: Item[] = [];
-  let allowed = total;
+  const pct = share.pct;
+  const f = time.fraction;
+  const cents = (x: number) => Math.round(x + (x < 0 ? -1e-6 : 1e-6));
+  const part = (cost: number) => cents((cost * pct * f) / 100);
+  const shareText = `${formatPercent(pct)}${time.text ? ` for ${time.text}` : ""}`;
+
+  const findings: Finding[] = [];
   for (const l of lines) {
     l.share = part(l.amount!);
     l.inCapOverrun = capOver > 0 && l.controllable && !l.excluded;
     if (!l.excluded) continue;
-    allowed -= l.amount!;
-    const src = st.lines.find((x) => x.id === l.id)!;
-    items.push({
+    findings.push({
       kind: "excluded",
-      title: src.name.trim() || "Unnamed line",
-      detail: `${l.matched ? `Excluded by the lease (“${l.matched}”)` : "Not a cost the lease lets the landlord pass on"}. Building cost ${formatMoney(l.amount!)}, your share ${formatPercent(share.pct)}.`,
-      amount: l.share,
+      title: st.lines.find((x) => x.id === l.id)!.name.trim() || "Unnamed line",
+      detail: `${l.matched ? `Excluded by the lease (“${l.matched}”)` : "Not a cost the lease lets the landlord pass on"}. Building cost ${formatMoney(l.amount!)}, your share ${shareText}.`,
+      cost: l.amount!,
     });
   }
-  if (capOver > 0) {
-    allowed -= capOver;
-    items.push({
+  if (capOver > 0)
+    findings.push({
       kind: "cap",
       title: `Controllable costs above the ${formatPercent(cap!)} yearly cap`,
-      detail: `Controllable costs were ${formatMoney(controllable)}. The most allowed is ${formatMoney(capAllowed!)} (last year's ${formatMoney(prior!.amount)} plus ${formatPercent(cap!)}), so they are ${formatMoney(capOver)} over for the building, your share ${formatPercent(share.pct)}.`,
-      amount: part(capOver),
+      detail: `Controllable costs were ${formatMoney(controllable)}. The most allowed is ${formatMoney(capAllowed!)} (last year's ${formatMoney(prior!.amount)} plus ${formatPercent(cap!)}), so they are ${formatMoney(capOver)} over for the building, your share ${shareText}.`,
+      cost: capOver,
     });
-  }
-  const correct = part(allowed);
-  if (claimed === null) return { ...base, correct, diff: null, over: 0, items, balance: null };
+  const sum = (list: Finding[]) => list.reduce((n, x) => n + x.cost, 0);
+  const toItem = ({ cost, ...x }: Finding): Item => ({ ...x, amount: part(cost) });
+  const correct = part(total - sum(findings));
+  if (claimed === null) return { ...base, correct, diff: null, over: 0, items: findings.map(toItem), balance: null };
 
+  const isRounded = (q: number) => q !== pct && roundedShares(pct).some((x) => Math.abs(x - q) < 1e-9);
+  const how = explainBill();
+  const billed = findings.filter((x) => !how?.leftOut.includes(x));
+  const costs = total - sum(how?.leftOut ?? []);
+  const items = billed.map(toItem);
   const diff = claimed - correct;
-  let rest = diff - items.reduce((n, i) => n + i.amount, 0);
-  const statedDiffers = stated !== null && Math.abs(stated - share.pct) > 0.005 + 1e-9;
-  if (statedDiffers) {
-    const amount = Math.round(((stated - share.pct) / 100) * total);
-    if (Math.abs(amount) >= TOLERANCE) {
-      rest -= amount;
+  const q = how?.rate ?? stated ?? pct;
+  let rounding = "Difference of less than one dollar.";
+  if (isRounded(q)) rounding = `The bill uses ${formatPercent(q)}, which is the lease share of ${formatPercent(pct)} rounded.`;
+  else {
+    const amount = cents(((q - pct) / 100) * f * costs);
+    if (Math.abs(amount) >= TOLERANCE)
       items.push({
         kind: amount > 0 ? "rate" : "offset",
         title: amount > 0 ? "Wrong share percentage" : "Share percentage lower than the lease",
-        detail: `The statement uses ${formatPercent(stated)}; the lease share is ${formatPercent(share.pct)}. Applied to total listed costs of ${formatMoney(total)}.`,
+        detail: `The statement uses ${formatPercent(q)}; the lease share is ${formatPercent(pct)}. Applied to costs of ${formatMoney(costs)}${time.text ? ` for ${time.text}` : ""}.`,
         amount,
       });
-    }
   }
-  if (Math.abs(rest) < TOLERANCE) {
-    if (rest) items.push({ kind: "rounding", title: "Rounding", detail: "Difference of less than one dollar.", amount: rest });
+  if (how && how.fraction !== f) {
+    const amount = cents((q / 100) * (how.fraction - f) * costs);
+    if (Math.abs(amount) >= TOLERANCE)
+      items.push(
+        how.fraction === 1
+          ? { kind: "period", title: "Full year billed for part of a year", detail: `The bill covers the whole year, but the tenancy covered ${time.text}.`, amount }
+          : { kind: "rounding", title: "Part of the year counted differently", detail: `The bill is within two days of ${time.text}, which can come from counting days instead of months.`, amount },
+      );
+  }
+
+  let rest = diff - items.reduce((n, i) => n + i.amount, 0);
+  if (!how && isRounded(q)) {
+    const amount = cents(((q - pct) / 100) * f * costs);
+    if (amount) items.push({ kind: "rounding", title: "Rounding", detail: rounding, amount });
+    rest -= amount;
+  }
+  if (how || Math.abs(rest) < TOLERANCE) {
+    if (rest) items.push({ kind: "rounding", title: "Rounding", detail: rounding, amount: rest });
   } else if (rest < 0) {
     items.push({
       kind: "offset",
       title: "Already left out of the bill",
-      detail: "The amount billed is lower than your share of all listed costs, so this part was not charged.",
+      detail: "The amount billed is lower than the listed costs and percentage give, so this part was not charged.",
       amount: rest,
     });
   } else if (stated === null && total > 0) {
     items.push({
       kind: "rate",
       title: "Wrong share percentage",
-      detail: `The amount billed equals ${formatPercent((claimed / total) * 100)} of the listed costs of ${formatMoney(total)}; the lease share is ${formatPercent(share.pct)}.`,
+      detail: `The amount billed equals ${formatPercent((claimed / total / f) * 100)} of the listed costs of ${formatMoney(total)}${time.text ? ` for ${time.text}` : ""}; the lease share is ${formatPercent(pct)}.`,
       amount: rest,
     });
   } else {
@@ -234,8 +293,31 @@ export function compute(lease: Lease, st: Statement, all: Statement[]): Result {
     ...base,
     correct,
     diff,
-    over: diff > 0 && flagged ? diff : 0,
+    over: diff >= TOLERANCE && flagged ? diff : 0,
     items,
+    notBilled: how?.leftOut.map((x) => x.title) ?? [],
+    askPeriod: !how && !st.occupied.trim() && rest <= -TOLERANCE,
     balance: paid === null ? null : { claimed: claimed - paid, correct: correct - paid, paid },
   };
+
+  /**
+   * Looks for the calculation that produced the bill: which percentage, which part of the year, and which findings the
+   * landlord had already left out. null when no combination comes within a dollar.
+   */
+  function explainBill(): { rate: number; fraction: number; leftOut: Finding[] } | null {
+    const rates = stated === null ? [pct, ...roundedShares(pct)] : isRounded(stated) ? [stated, pct] : [stated];
+    const wide = [[], findings];
+    const leftOuts = [...wide, findings.filter((x) => x.kind === "excluded"), ...findings.map((x) => [x])];
+    for (const fraction of f < 1 ? [f, 1] : [1])
+      for (const leftOut of leftOuts)
+        for (const rate of rates)
+          if (Math.abs(claimed! - (rate / 100) * fraction * (total - sum(leftOut))) < TOLERANCE) return { rate, fraction, leftOut };
+    if (f < 1)
+      for (const leftOut of wide)
+        for (const rate of rates) {
+          const fraction = claimed! / ((rate / 100) * (total - sum(leftOut)));
+          if (Math.abs(fraction - f) <= 2 / 365) return { rate, fraction, leftOut };
+        }
+    return null;
+  }
 }

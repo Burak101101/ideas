@@ -39,6 +39,7 @@ export default function LeasePage() {
 
       <section className="card mt-5">
         <h2 className="text-lg font-semibold">Terms from your lease</h2>
+        {statements.length > 0 && <p className="mt-1 text-sm text-soft">Changes here also change the result of the statements below. If the lease was amended, first open each older statement and choose “Keep these terms for this statement”.</p>}
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           <div className="min-w-0 sm:col-span-2"><Field label="Name for this lease" value={lease.name} onChange={set("name")} placeholder="Main Street shop" /></div>
           <Field label="Your floor area (sq ft)" numeric value={lease.tenantSqft} onChange={set("tenantSqft")} />

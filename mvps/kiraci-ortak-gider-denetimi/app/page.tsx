@@ -61,7 +61,7 @@ export default function Home() {
                 <div className="sm:text-right">
                   <DeadlineTag d={d} />
                   <p className="mt-1 text-sm tabular-nums">
-                    {r.diff === null ? "Not finished" : r.over > 0 ? <>Possible overcharge <strong>{formatMoney(r.over)}</strong></> : "No overcharge found"}
+                    {r.diff === null ? "Not finished" : r.over > 0 ? <>Possible overcharge <strong>{formatMoney(r.over)}</strong></> : r.askPeriod ? "Low bill: check the period" : "No overcharge found"}
                   </p>
                 </div>
               </div>

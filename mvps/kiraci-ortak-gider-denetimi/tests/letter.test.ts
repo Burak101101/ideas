@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { compute } from "@/lib/calc";
-import { letterTemplate, missingForLetter, withDate } from "@/lib/letter";
+import { letterTemplate, missingForLetter, redate, withDate } from "@/lib/letter";
 import { sampleState } from "@/lib/sample";
 import type { State } from "@/lib/types";
 
@@ -32,4 +32,10 @@ it("shows placeholders and lists what is missing", () => {
   s.leases[0].landlordName = " ";
   expect(make(s)).toContain("[Landlord name]");
   expect(missingForLetter(s.leases[0], s.statements[0])).toEqual(["landlord name"]);
+});
+it("redates only the line that is just the date", () => {
+  const t = "Me\n\nDecember 26, 2026\n\nreceived on December 26, 2026.";
+  expect(redate(t, T, "2027-01-03")).toBe("Me\n\nJanuary 3, 2027\n\nreceived on December 26, 2026.");
+  expect(redate("no date", T, T)).toBeNull();
+  expect(redate(t, "", T)).toBeNull();
 });
